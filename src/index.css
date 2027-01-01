@@ -3,29 +3,29 @@
 @tailwind utilities;
 
 :root {
-  /* Thin Bible paper, blue book-cloth, red-letter ink */
-  --background: 210 14% 93%;
+  /* Sunrise paper, blue sky, red-letter ink */
+  --background: 24 82% 83%;
   --foreground: 228 40% 12%;
-  --card: 60 14% 98%;
-  --card-foreground: 214 32% 15%;
-  --popover: 60 14% 98%;
+  --card: 30 100% 92%;
+  --card-foreground: 228 40% 12%;
+  --popover: 30 100% 92%;
   --popover-foreground: 214 32% 15%;
   --primary: 226 78% 44%;
-  --primary-foreground: 80 30% 97%;
-  --secondary: 200 14% 87%;
+  --primary-foreground: 32 100% 92%;
+  --secondary: 20 62% 76%;
   --secondary-foreground: 214 32% 15%;
-  --muted: 200 12% 88%;
-  --muted-foreground: 212 14% 36%;
-  --accent: 205 28% 85%;
+  --muted: 20 62% 76%;
+  --muted-foreground: 228 28% 30%;
+  --accent: 22 85% 72%;
   --accent-foreground: 212 50% 20%;
-  --destructive: 3 68% 41%;
+  --destructive: 356 76% 38%;
   --destructive-foreground: 0 0% 100%;
-  --border: 200 10% 76%;
-  --input: 205 10% 58%;
+  --border: 16 38% 66%;
+  --input: 14 32% 48%;
   --ring: 226 78% 44%;
   --success: 226 78% 44%;
   --success-foreground: 0 0% 100%;
-  --ribbon: 3 72% 42%;
+  --ribbon: 356 76% 38%;
   --radius: 0.25rem;
 
   --grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .2 0 0 0 -1.1 .72'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
@@ -63,7 +63,7 @@
       radial-gradient(60% 55% at 88% 108%, #ffd9a8 0%, #f2a59c 28%, transparent 72%),
       radial-gradient(75% 90% at 72% 88%, #6f8dff 0%, transparent 70%),
       linear-gradient(155deg, #1638c4, #1f4fe6);
-    color: #fff;
+    color: #ffe2c2;
   }
 
   .display {

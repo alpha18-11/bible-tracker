@@ -154,12 +154,12 @@ export default function Admin() {
     <div className="min-h-screen pb-16">
       <header className="dawn">
         <div className="mx-auto max-w-4xl px-5 pb-10 pt-4 sm:px-8">
-          <Button variant="ghost" size="sm" className="-ml-3 text-base text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("/")}>
+          <Button variant="ghost" size="sm" className="-ml-3 text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/")}>
             <ArrowLeft /> My reading
           </Button>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
             <h1 className="display text-6xl uppercase sm:text-8xl">Church readers</h1>
-            <Button className="bg-[#0a103a] text-base text-white hover:bg-black" onClick={exportData}>
+            <Button className="bg-[#0a103a] text-base text-[#ffe2c2] hover:bg-black" onClick={exportData}>
               <Download /> Download progress
             </Button>
           </div>

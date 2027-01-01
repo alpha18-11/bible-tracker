@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 const PAD = { left: 130, bottom: 70, top: 10, right: 10 };
 const INK = [10, 16, 58];
-const LIGHT = [240, 244, 255];
+const LIGHT = [255, 226, 194];
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 

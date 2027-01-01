@@ -126,11 +126,11 @@ export default function Dashboard() {
             </div>
             <div className="flex shrink-0 gap-1">
               {isAdmin && (
-                <Button variant="ghost" size="sm" className="text-base text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("/admin")}>
+                <Button variant="ghost" size="sm" className="text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/admin")}>
                   <Shield /> Admin
                 </Button>
               )}
-              <Button variant="ghost" size="sm" aria-label="Sign out" className="text-white hover:bg-white/15 hover:text-white" onClick={signOut}>
+              <Button variant="ghost" size="sm" aria-label="Sign out" className="text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={signOut}>
                 <LogOut />
               </Button>
             </div>
@@ -154,7 +154,7 @@ export default function Dashboard() {
               onClick={() => toggle(today.dayNumber, !todayRead)}
               className={cn(
                 "mt-7 h-14 px-8 text-lg font-semibold disabled:opacity-80",
-                todayRead ? "bg-white text-[#0a103a] hover:bg-white/90" : "bg-[#0a103a] text-white hover:bg-black",
+                todayRead ? "bg-[#ffe2c2] text-[#0a103a] hover:bg-[#ffd3a6]" : "bg-[#0a103a] text-[#ffe2c2] hover:bg-black",
               )}
             >
               {todayRead ? <><Check /> Read today</> : "Mark as read"}
@@ -171,7 +171,7 @@ export default function Dashboard() {
           {missedDays.length > 0 && (
             <Button
               variant="outline"
-              className="h-11 border-ribbon bg-transparent px-5 text-base font-semibold text-ribbon hover:bg-ribbon hover:text-white"
+              className="h-11 border-ribbon bg-transparent px-5 text-base font-semibold text-ribbon hover:bg-ribbon hover:text-[#ffe2c2]"
               onClick={() => {
                 setTurn(t => ({ key: t.key + 1, back: !showMissedOnly }));
                 setShowMissedOnly(v => !v);
@@ -198,13 +198,13 @@ export default function Dashboard() {
                 onClick={() => openMonth(m)}
                 className={cn(
                   "relative h-12 overflow-hidden rounded-t-lg pt-[0.2em] text-base font-semibold focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active ? "bg-[#10173a] text-white" : "bg-secondary hover:bg-accent",
+                  active ? "bg-[#10173a] text-[#ffe2c2]" : "bg-secondary hover:bg-accent",
                 )}
               >
                 {MONTHS[m].slice(0, 3)}
                 <span
                   aria-hidden
-                  className={cn("absolute bottom-0 left-0 h-1.5 transition-[width] duration-300", active ? "bg-white" : "bg-primary")}
+                  className={cn("absolute bottom-0 left-0 h-1.5 transition-[width] duration-300", active ? "bg-[#ffb98a]" : "bg-primary")}
                   style={{ width: `${(read / days.length) * 100}%` }}
                 />
               </button>
