@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import AppHeader from "@/components/AppHeader";
 import { Input } from "@/components/ui/input";
+import BottomNav from "@/components/BottomNav";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -185,13 +186,13 @@ export default function Admin() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-14 md:pb-0">
       <AppHeader />
       <main className="flex-1">
         <div className="stage" style={{ "--light": "82% 30%" } as React.CSSProperties}>
-          <div className="mx-auto flex max-w-[80rem] flex-wrap items-end justify-between gap-x-10 gap-y-6 px-4 pb-32 pt-10 sm:px-8 sm:pt-16">
+          <div className="mx-auto flex max-w-[80rem] flex-wrap items-end justify-between gap-x-10 gap-y-6 px-4 pb-28 pt-6 sm:px-8 sm:pt-12">
             <div>
-              <h1 className="display text-[4.5rem] uppercase sm:text-[8rem]">Readers</h1>
+              <h1 className="display text-[3.25rem] uppercase sm:text-[8rem]">Readers</h1>
               <p className="mt-3 max-w-[48ch] text-lg leading-relaxed">
                 {count("approved") === 0
                   ? "Approve your first reader to get the church started."
@@ -296,6 +297,7 @@ export default function Admin() {
         </div>
       </main>
       <SiteFooter />
+      <BottomNav active="/more" />
     </div>
   );
 }

@@ -1,32 +1,41 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useNow } from "@/hooks/useNow";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { readingPlan } from "@/data/readingPlan";
-import { bookForDay } from "@/data/books";
 import { MONTHS, dateOf, dayForDate, monthOf, range } from "@/data/calendar";
-import YearRing from "@/components/YearRing";
 import AppHeader from "@/components/AppHeader";
 import BookShelf from "@/components/BookShelf";
+import BottomNav from "@/components/BottomNav";
 import OpenBible from "@/components/OpenBible";
 import SiteFooter from "@/components/SiteFooter";
+import YearRing from "@/components/YearRing";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, LogOut, Users } from "lucide-react";
+
+const SHELF_TITLE = <>66 books, <span className="text-[var(--gold)]">one shelf</span></>;
+const VIEWS = ["plan", "progress", "more"];
 
 const planByMonth = MONTHS.map((_, m) => readingPlan.filter(d => monthOf(d.date) === m));
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+  const { isAdmin, signOut } = useAuth();
   return (
     <div className="min-h-screen">
       <AppHeader />
       <main className="mx-auto max-w-6xl px-4 py-14 sm:px-8">
         <h1 className="text-3xl">{title}</h1>
         <div className="mt-3 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">{children}</div>
+        {isAdmin && (
+          <Button variant="outline" className="mt-8 h-11 text-base md:hidden" onClick={signOut}>
+            <LogOut /> Sign out
+          </Button>
+        )}
       </main>
     </div>
   );
@@ -34,20 +43,23 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 
 function Loading() {
   return (
-    <div className="min-h-screen" role="status" aria-label="Loading your reading plan">
+    <div className="stage min-h-screen" role="status" aria-label="Loading your reading plan">
       <AppHeader />
-      <div className="stage h-[32rem]" />
-      <div className="mx-auto -mt-28 max-w-[80rem] px-4 pb-20 sm:px-8">
-        <div className="sheet h-80" />
+      <div className="mx-auto max-w-[80rem] space-y-3 px-3 pt-16 sm:px-8">
+        <div className="sheet h-32" />
+        <div className="sheet h-28" />
+        <div className="sheet h-64" />
       </div>
     </div>
   );
 }
 
 export default function Dashboard() {
-  const { profileStatus, profile, isAdmin, isApproved, isPending } = useAuth();
+  const { profileStatus, profile, isAdmin, isApproved, isPending, signOut } = useAuth();
   const { progress, markComplete, markIncomplete, completedCount, missedDays, isLoading } = useReadingProgress();
 
+  const { view } = useParams();
+  const navigate = useNavigate();
   const now = useNow();
   const year = now.getFullYear();
   const [currentMonth, setCurrentMonth] = useState(now.getMonth());
@@ -55,9 +67,24 @@ export default function Dashboard() {
   const [picked, setPicked] = useState<number | null>(null);
   // Bumping the key replays the page-turn
   const [turn, setTurn] = useState({ key: 0, back: false });
-  const planRef = useRef<HTMLElement>(null);
-  const portionRef = useRef<HTMLElement>(null);
+  const target = useRef<number | null>(null);
 
+  useEffect(() => setCurrentMonth(now.getMonth()), [now]);
+
+  // Each tab opens at its top, unless a day was asked for
+  useEffect(() => {
+    const day = target.current;
+    target.current = null;
+    const box = day && document.getElementById(`day-${day}`);
+    if (box) {
+      box.scrollIntoView({ block: "center" });
+      box.focus({ preventScroll: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [view]);
+
+  if (view && !VIEWS.includes(view)) return <Navigate to="/" replace />;
   if (profileStatus === "loading") return <Loading />;
 
   if (profileStatus === "error") {
@@ -109,14 +136,17 @@ export default function Dashboard() {
   const shown = readingPlan[(picked ?? today.dayNumber) - 1];
   const isToday = shown.dayNumber === today.dayNumber;
   const shownRead = progress.has(shown.dayNumber);
-  const show = (n: number) => {
-    setPicked(n === today.dayNumber ? null : Math.min(365, Math.max(1, n)));
-    // On phones the dates sit below the portion, so bring it back into view
-    const portion = portionRef.current;
-    if (portion && portion.getBoundingClientRect().top < 64) portion.scrollIntoView({ block: "start" });
-  };
   const shownDate = new Date(year, monthOf(shown.date), Number(shown.date.split("-")[0]));
+  const parts = shown.english.split(";").map(p => p.trim());
   const behind = missedDays.length;
+  const percent = (completedCount / 365) * 100;
+
+  const show = (n: number) => {
+    const day = Math.min(365, Math.max(1, n));
+    setPicked(day === today.dayNumber ? null : day);
+    setCatchingUp(false);
+    setCurrentMonth(monthOf(readingPlan[day - 1].date));
+  };
 
   const rows = catchingUp ? readingPlan.filter(d => missedDays.includes(d.dayNumber)) : planByMonth[currentMonth];
   const readInView = rows.filter(d => progress.has(d.dayNumber)).length;
@@ -131,209 +161,27 @@ export default function Dashboard() {
     setCurrentMonth(m);
   };
 
-  const dayOf = (n: number) => readingPlan[n - 1];
   const openDay = (n: number) => {
-    openMonth(monthOf(dayOf(n).date));
-    // Wait for the new month to be on the page before moving to the day
-    setTimeout(() => {
-      const box = document.getElementById(`day-${n}`);
-      box?.scrollIntoView({ block: "center" });
-      box?.focus({ preventScroll: true });
-    }, 0);
+    target.current = n;
+    openMonth(monthOf(readingPlan[n - 1].date));
+    navigate("/plan");
   };
 
-  // Seven days at a time, starting from the week around today, so dates don't move when one is chosen
-  const first = today.dayNumber - 3;
-  const from = Math.min(Math.max(first + Math.floor((shown.dayNumber - first) / 7) * 7, 1), 359);
-  const week = readingPlan.slice(from - 1, from + 6);
-  const shownBook = bookForDay(shown.dayNumber);
-  const parts = shown.english.split(";").map(p => p.trim());
+  const openMissed = () => {
+    setCatchingUp(true);
+    navigate("/plan");
+  };
 
   const toggle = (day: number, read: boolean) => (read ? markComplete(day) : markIncomplete(day));
 
-  return (
-    <div className="min-h-screen">
-      <AppHeader />
-
-      <main>
-        <div className="stage relative overflow-hidden" style={{ "--light": "76% 50%" } as React.CSSProperties}>
-          <div className="relative mx-auto max-w-[80rem] px-4 pb-[21.5rem] pt-8 sm:px-8 sm:pb-64 sm:pt-16 lg:pb-60">
-            {profile?.full_name?.trim() && (
-              <p className="mb-5 text-2xl font-semibold leading-tight [overflow-wrap:anywhere] sm:mb-7 sm:text-3xl">
-                Welcome, {profile.full_name.trim()}
-              </p>
-            )}
-            <h1 className="display text-[clamp(4.4rem,14.2vw,12.5rem)] uppercase">
-              Read the <br className="sm:hidden" />
-              Bible <br className="hidden sm:inline" />
-              in <br className="sm:hidden" />
-              <span className="text-[var(--gold)]">one year</span>
-            </h1>
-            <OpenBible
-              complete={completedCount / 365}
-              className="pointer-events-none absolute -bottom-2 -right-12 w-[22rem] sm:-right-10 sm:bottom-auto sm:top-44 sm:w-[32rem] lg:-right-2 lg:top-36 lg:w-[44rem]"
-            />
-          </div>
-        </div>
-
-        <div className="night">
-        <div className="relative mx-auto max-w-[80rem] px-4 sm:px-8">
-          <div className="sheet grid relative -top-28 -mb-28 sm:-top-36 sm:-mb-36 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <section ref={portionRef} aria-labelledby="today" className="scroll-mt-20 flex flex-col items-start p-5 sm:p-10">
-              <div className="flex w-full items-center justify-between gap-3">
-                <h2 id="today" aria-live="polite" className={cn("text-lg font-semibold", isToday && "text-ribbon")}>
-                  {isToday
-                    ? `Today, ${now.getDate()} ${MONTHS[now.getMonth()]}`
-                    : `${shownDate.toLocaleDateString("en-IN", { weekday: "long" })}, ${dateOf(shown.dayNumber)}`}
-                </h2>
-                <div className="-mr-2 flex shrink-0">
-                  <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Previous day" disabled={shown.dayNumber === 1} onClick={() => show(shown.dayNumber - 1)}>
-                    <ChevronLeft className="!size-6" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Next day" disabled={shown.dayNumber === 365} onClick={() => show(shown.dayNumber + 1)}>
-                    <ChevronRight className="!size-6" />
-                  </Button>
-                </div>
-              </div>
-              <p
-                className={cn(
-                  "mt-2 font-serif font-bold leading-[1.08]",
-                  parts.length > 1 || shown.english.length > 18 ? "text-3xl sm:text-4xl" : "text-5xl sm:text-[4rem]",
-                )}
-              >
-                {parts.map(p => <span key={p} className="block">{range(p)}</span>)}
-              </p>
-              <p lang="te" className="mt-2 text-xl leading-relaxed text-muted-foreground sm:text-2xl sm:leading-relaxed">
-                {range(shown.telugu)}
-              </p>
-              <p className="mt-4 text-lg">
-                {shownBook.days.length === 1
-                  ? `All of ${shownBook.name} in one reading`
-                  : `${shownBook.name}, reading ${shownBook.days.indexOf(shown.dayNumber) + 1} of ${shownBook.days.length}`}
-              </p>
-              <div className="mt-auto flex w-full flex-wrap gap-3 pt-7">
-                <Button
-                  aria-pressed={shownRead}
-                  disabled={isLoading}
-                  onClick={() => toggle(shown.dayNumber, !shownRead)}
-                  className={cn("h-14 w-full text-lg font-semibold sm:w-64", shownRead && "gilt text-[#0a1430] hover:brightness-105")}
-                >
-                  {shownRead ? <><Check /> {isToday ? "Read today" : "Read"}</> : "Mark as read"}
-                </Button>
-                {!isToday && (
-                  <Button variant="outline" className="h-14 w-full text-lg sm:w-auto sm:px-6" onClick={() => show(today.dayNumber)}>
-                    Back to today
-                  </Button>
-                )}
-              </div>
-            </section>
-
-            <div className="border-t p-5 sm:p-10 lg:border-l lg:border-t-0">
-              <section aria-labelledby="week">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 id="week" className="text-lg font-semibold">Choose a day</h2>
-                  <input
-                    type="date"
-                    aria-label="Go to a date"
-                    min={`${year}-01-01`}
-                    max={`${year}-12-31`}
-                    value={`${year}-${String(shownDate.getMonth() + 1).padStart(2, "0")}-${String(shownDate.getDate()).padStart(2, "0")}`}
-                    onChange={e => {
-                      const [y, m, d] = e.target.value.split("-").map(Number);
-                      if (y === year) show(dayForDate(new Date(y, m - 1, d)));
-                    }}
-                    className="h-11 rounded-full border border-input bg-transparent px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                </div>
-                <ul className="mt-4 grid grid-cols-7 gap-1 sm:gap-2">
-                  {week.map(d => {
-                    const read = progress.has(d.dayNumber);
-                    const open = d.dayNumber === shown.dayNumber;
-                    const date = new Date(year, monthOf(d.date), Number(d.date.split("-")[0]));
-                    return (
-                      <li key={d.dayNumber}>
-                        <button
-                          type="button"
-                          aria-pressed={open}
-                          aria-label={`${dateOf(d.dayNumber)}, ${range(d.english)}, ${read ? "read" : "not read"}`}
-                          onClick={() => show(d.dayNumber)}
-                          className={cn(
-                            "flex h-20 w-full flex-col items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                            read ? "gilt border-[#9a6a14] text-[#0a1430]" : "border-input hover:bg-accent",
-                            d.dayNumber === today.dayNumber && "border-ribbon text-ribbon",
-                            open && "ring-2 ring-foreground ring-offset-2 ring-offset-card",
-                          )}
-                        >
-                          <span className="text-sm leading-none">{date.toLocaleDateString("en-IN", { weekday: "short" })}</span>
-                          <span className="mt-1.5 text-2xl font-bold leading-none tabular-nums">{date.getDate()}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-
-              <section aria-labelledby="progress" className="mt-9">
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-5 sm:gap-x-8">
-                  <YearRing
-                    isRead={d => progress.has(d)}
-                    today={today.dayNumber}
-                    rest="hsl(217 32% 72%)"
-                    className="year-ring w-36 shrink-0 sm:w-48"
-                  >
-                    <span aria-hidden className="display text-4xl sm:text-5xl">{completedCount}</span>
-                  </YearRing>
-                  <div className="min-w-0 flex-1 basis-32 sm:basis-40">
-                    <h2 id="progress" className="text-2xl leading-tight">{completedCount} of 365 days read</h2>
-                    {!isLoading && (
-                      <p className="mt-1 text-lg text-muted-foreground">
-                        {completedCount >= 365
-                          ? "You've read the whole Bible this year."
-                          : behind === 0
-                            ? "You're up to date."
-                            : `You have ${plural(behind, "day")} to catch up on.`}
-                      </p>
-                    )}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {(behind > 0 || catchingUp) && (
-                        <Button
-                          variant="outline"
-                          className="h-11 text-base max-sm:px-3"
-                          onClick={() => {
-                            setTurn(t => ({ key: t.key + 1, back: !catchingUp }));
-                            setCatchingUp(v => !v);
-                            if (!catchingUp) planRef.current?.scrollIntoView({ block: "start" });
-                          }}
-                        >
-                          {catchingUp ? `Back to ${MONTHS[currentMonth]}` : "Show missed days"}
-                        </Button>
-                      )}
-                      <Button variant="outline" className="h-11 text-base max-sm:px-3" onClick={() => planRef.current?.scrollIntoView({ block: "start" })}>
-                        See the full plan
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
-        <BookShelf
-          progress={progress}
-          today={today.dayNumber}
-          onOpenDay={openDay}
-          title={<>66 books, <span className="text-[var(--gold)]">one shelf</span></>}
-        />
-        </div>
-
-        <div className="night pt-10">
-        <div className="horizon">
-        <section ref={planRef} aria-labelledby="plan" className="mx-auto max-w-[80rem] scroll-mt-16 px-4 pb-20 pt-20 sm:px-8 sm:pb-28 sm:pt-32">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-            <h2 id="plan" className="display text-[3.5rem] uppercase sm:text-[7rem]">
-              {catchingUp ? "Missed days" : MONTHS[currentMonth]}
-            </h2>
-            <p className="text-lg text-muted-foreground">
+  if (view === "plan") {
+    return (
+      <div className="min-h-screen pb-14 md:pb-0">
+        <AppHeader />
+        <main className="mx-auto max-w-[80rem] px-3 py-4 sm:px-8 sm:py-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-1 sm:mb-5">
+            <h1 id="plan" className="display pt-1 text-4xl uppercase sm:text-6xl">{catchingUp ? "Missed days" : MONTHS[currentMonth]}</h1>
+            <p className="text-base text-muted-foreground sm:text-lg">
               {catchingUp ? plural(rows.length, "day") : `${readInView} of ${rows.length} days read`}
             </p>
           </div>
@@ -420,11 +268,198 @@ export default function Dashboard() {
               <div key={turn.key} aria-hidden className={cn("turning leaf", turn.back ? "back leaf-left" : "leaf-right")} />
             )}
           </div>
-        </section>
+        </main>
+        <SiteFooter />
+        <BottomNav />
+      </div>
+    );
+  }
+
+  if (view === "progress") {
+    return (
+      <div className="night min-h-screen pb-14 md:pb-0">
+        <AppHeader />
+        <main>
+          <h1 className="sr-only">Progress</h1>
+          <section aria-label="Your year" className="mx-auto flex max-w-[80rem] items-center gap-5 px-4 pt-6 sm:gap-12 sm:px-8 sm:pt-12">
+            <YearRing isRead={d => progress.has(d)} today={today.dayNumber} rest="rgb(143 176 255 / 0.3)" className="ring-glow w-32 shrink-0 sm:w-64">
+              <span aria-hidden className="display pt-1 text-4xl sm:text-7xl">{completedCount}</span>
+            </YearRing>
+            <div className="min-w-0">
+              <p className="text-xl font-bold leading-tight sm:text-4xl">{completedCount} of 365 days read</p>
+              <p className="mt-1 text-base text-[#dce8ff]/85 sm:mt-2 sm:text-xl">
+                {behind === 0 ? "You're up to date." : `You have ${plural(behind, "day")} to catch up on.`}
+              </p>
+              {behind > 0 && (
+                <Button className="mt-3 h-11 bg-[#dce8ff] text-base font-semibold text-[#0a1430] hover:bg-[#f0f5ff]" onClick={openMissed}>
+                  Show missed days
+                </Button>
+              )}
+            </div>
+          </section>
+          <BookShelf
+            progress={progress}
+            today={today.dayNumber}
+            onOpenDay={openDay}
+            title={SHELF_TITLE}
+          />
+        </main>
+        <SiteFooter />
+        <BottomNav />
+      </div>
+    );
+  }
+
+  if (view === "more") {
+    return (
+      <div className="min-h-screen pb-14 md:pb-0">
+        <AppHeader />
+        <main className="mx-auto max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
+          <h1 className="text-2xl [overflow-wrap:anywhere]">{profile?.full_name}</h1>
+          <p className="text-muted-foreground [overflow-wrap:anywhere]">{profile?.email}</p>
+          <ul className="mt-5 border-t text-lg">
+            {isAdmin && (
+              <li className="border-b">
+                <Link to="/admin" className="flex h-14 items-center gap-3 hover:underline hover:underline-offset-4">
+                  <Users aria-hidden className="h-5 w-5" /> Readers
+                </Link>
+              </li>
+            )}
+            <li className="border-b">
+              <button type="button" onClick={signOut} className="flex h-14 w-full items-center gap-3 text-left hover:underline hover:underline-offset-4">
+                <LogOut aria-hidden className="h-5 w-5" /> Sign out
+              </button>
+            </li>
+          </ul>
+        </main>
+        <BottomNav />
+      </div>
+    );
+  }
+
+  return (
+    <div className="night pb-14 md:pb-0">
+      <AppHeader />
+      <main>
+      {/* Everything for today fits the first screen: 3.5rem of header and 3.5rem of menu are taken off */}
+      <div className="stage flex min-h-[calc(100dvh-7rem)] flex-col md:min-h-0" style={{ "--light": "80% 8%" } as React.CSSProperties}>
+      <div id="home" className="relative mx-auto flex w-full max-w-[80rem] flex-1 flex-col px-3 pb-2 sm:px-8 sm:pb-8">
+        <OpenBible
+          complete={completedCount / 365}
+          className="pointer-events-none absolute right-0 top-0 w-[6rem] sm:right-8 sm:w-40 lg:top-1 lg:w-60"
+        />
+        <h1 className="display relative whitespace-nowrap pb-1 pt-3 text-[clamp(1.6rem,7.8vw,2.3rem)] uppercase sm:pb-5 sm:pt-10 sm:text-6xl lg:pb-6 lg:pt-10 lg:text-[5rem]">
+          Read the Bible
+          <br className="sm:hidden" /> in <span className="text-[var(--gold)]">one year</span>
+        </h1>
+
+        <div className="relative flex flex-1 flex-col gap-2 sm:gap-4 lg:grid lg:max-h-[30rem] lg:grid-cols-2 lg:grid-rows-[1fr_auto] lg:gap-5">
+          <section aria-labelledby="today" className="card flex flex-wrap items-end gap-x-4 gap-y-1 px-3.5 py-3 sm:gap-y-3 sm:p-6 lg:p-8">
+            <div className="flex w-full items-center justify-between gap-2 lg:self-start">
+              <h2 id="today" aria-live="polite" className={cn("text-base font-semibold leading-none sm:text-lg", isToday && "text-ribbon")}>
+                {isToday
+                  ? `Today, ${now.getDate()} ${MONTHS[now.getMonth()]}`
+                  : `${shownDate.toLocaleDateString("en-IN", { weekday: "long" })}, ${dateOf(shown.dayNumber)}`}
+              </h2>
+              <div className="-my-2 -mr-2 flex shrink-0 items-center">
+                {!isToday && (
+                  <Button variant="ghost" className="h-10 px-3 text-base text-primary" aria-label="Back to today" onClick={() => show(today.dayNumber)}>
+                    Today
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" aria-label="Previous day" disabled={shown.dayNumber === 1} onClick={() => show(shown.dayNumber - 1)}>
+                  <ChevronLeft className="!size-6" />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Next day" disabled={shown.dayNumber === 365} onClick={() => show(shown.dayNumber + 1)}>
+                  <ChevronRight className="!size-6" />
+                </Button>
+              </div>
+            </div>
+            <div className="min-w-[9rem] flex-1">
+              <p className={cn("font-serif font-bold leading-[1.1]", shown.english.length > 18 ? "text-lg leading-[1.15] sm:text-3xl" : "text-[1.85rem] sm:text-5xl lg:text-6xl")}>
+                {parts.map(p => <span key={p} className="block">{range(p)}</span>)}
+              </p>
+              <p lang="te" className="text-base leading-snug text-muted-foreground sm:mt-1 sm:text-xl lg:text-2xl">{range(shown.telugu)}</p>
+            </div>
+            <Button
+              aria-pressed={shownRead}
+              disabled={isLoading}
+              onClick={() => toggle(shown.dayNumber, !shownRead)}
+              className={cn("h-12 shrink-0 px-5 text-base font-semibold sm:h-14 sm:px-8 sm:text-lg", shownRead && "gilt text-[#0a1430] hover:brightness-105")}
+            >
+              {shownRead ? <><Check /> Read</> : "Mark as read"}
+            </Button>
+          </section>
+
+          <section aria-labelledby="progress" className="card px-3.5 py-3 sm:p-6 lg:p-8">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="progress" className="text-base leading-none sm:text-lg">My progress</h2>
+              <p className="leading-none"><strong>{completedCount}</strong> of 365 days <span className="text-muted-foreground">({percent.toFixed(1)}%)</span></p>
+            </div>
+            <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
+              <div className="gilt h-full min-w-2 rounded-full transition-[width] duration-500" style={{ width: `${percent}%` }} />
+            </div>
+            {behind > 0 && (
+              <button
+                type="button"
+                onClick={openMissed}
+                className="-mb-2 mt-0.5 min-h-8 rounded-sm text-base font-medium text-ribbon underline decoration-1 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Show {plural(behind, "missed day")}
+              </button>
+            )}
+          </section>
+
+          <section aria-labelledby="month" className="card flex min-h-0 flex-1 flex-col px-3.5 py-3 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-8">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="month" aria-live="polite" className="text-lg leading-none sm:text-2xl">
+                {MONTHS[currentMonth]}{" "}
+                <span className="text-sm font-normal text-muted-foreground sm:text-lg">
+                  {planByMonth[currentMonth].filter(d => progress.has(d.dayNumber)).length} of {planByMonth[currentMonth].length} read
+                </span>
+              </h2>
+              <div className="-my-1.5 -mr-2 flex">
+                <Button variant="ghost" size="icon" aria-label="Previous month" disabled={currentMonth === 0} onClick={() => setCurrentMonth(m => m - 1)}>
+                  <ChevronLeft className="!size-6" />
+                </Button>
+                <Button variant="ghost" size="icon" aria-label="Next month" disabled={currentMonth === 11} onClick={() => setCurrentMonth(m => m + 1)}>
+                  <ChevronRight className="!size-6" />
+                </Button>
+              </div>
+            </div>
+            <ul className="mt-2 grid flex-1 auto-rows-fr grid-cols-7 gap-1 sm:mt-4 sm:gap-2">
+              {planByMonth[currentMonth].map(d => {
+                const read = progress.has(d.dayNumber);
+                const missed = !read && d.dayNumber < today.dayNumber;
+                return (
+                  <li key={d.dayNumber} className="min-h-[1.8rem] sm:min-h-[3rem]">
+                    <button
+                      type="button"
+                      aria-pressed={d.dayNumber === shown.dayNumber}
+                      aria-label={`${dateOf(d.dayNumber)}, ${range(d.english)}, ${read ? "read" : missed ? "missed" : "not read"}`}
+                      onClick={() => show(d.dayNumber)}
+                      className={cn(
+                        "relative flex h-full w-full items-center justify-center rounded-lg border pt-[0.15em] text-base font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl",
+                        read ? "gilt border-[#9a6a14] text-[#0a1430]" : "border-border hover:bg-accent",
+                        d.dayNumber === today.dayNumber && "border-2 border-ribbon",
+                        d.dayNumber === shown.dayNumber && "ring-2 ring-foreground",
+                      )}
+                    >
+                      {Number(d.date.split("-")[0])}
+                      {missed && <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-ribbon" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
-        </div>
+      </div>
+      </div>
+      <BookShelf progress={progress} today={today.dayNumber} onOpenDay={openDay} title={SHELF_TITLE} />
       </main>
       <SiteFooter />
+      <BottomNav />
     </div>
   );
 }
