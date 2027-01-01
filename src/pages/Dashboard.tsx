@@ -10,14 +10,11 @@ import BookShelf from "@/components/BookShelf";
 import BottomNav from "@/components/BottomNav";
 import OpenBible from "@/components/OpenBible";
 import SiteFooter from "@/components/SiteFooter";
-import YearRing from "@/components/YearRing";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { Check, ChevronLeft, ChevronRight, LogOut, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 
-const SHELF_TITLE = <>66 books, <span className="text-[var(--gold)]">one shelf</span></>;
-const VIEWS = ["plan", "progress", "more"];
 
 const planByMonth = MONTHS.map((_, m) => readingPlan.filter(d => monthOf(d.date) === m));
 
@@ -31,19 +28,15 @@ const calendarDays = (year: number, month: number) => {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
-  const { isAdmin, signOut } = useAuth();
+  const { isAdmin } = useAuth();
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-14 md:pb-0">
       <AppHeader />
       <main className="mx-auto max-w-6xl px-4 py-14 sm:px-8">
         <h1 className="text-3xl">{title}</h1>
         <div className="mt-3 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">{children}</div>
-        {isAdmin && (
-          <Button variant="outline" className="mt-8 h-11 text-base md:hidden" onClick={signOut}>
-            <LogOut /> Sign out
-          </Button>
-        )}
       </main>
+      {isAdmin && <BottomNav />}
     </div>
   );
 }
@@ -62,7 +55,7 @@ function Loading() {
 }
 
 export default function Dashboard() {
-  const { profileStatus, profile, isAdmin, isApproved, isPending, signOut } = useAuth();
+  const { profileStatus, profile, isAdmin, isApproved, isPending } = useAuth();
   const { progress, markComplete, markIncomplete, completedCount, missedDays, isLoading } = useReadingProgress();
 
   const { view } = useParams();
@@ -91,7 +84,7 @@ export default function Dashboard() {
     }
   }, [view]);
 
-  if (view && !VIEWS.includes(view)) return <Navigate to="/" replace />;
+  if (view && view !== "plan") return <Navigate to="/" replace />;
   if (profileStatus === "loading") return <Loading />;
 
   if (profileStatus === "error") {
@@ -282,68 +275,6 @@ export default function Dashboard() {
     );
   }
 
-  if (view === "progress") {
-    return (
-      <div className="night min-h-screen pb-14 md:pb-0">
-        <AppHeader />
-        <main>
-          <h1 className="sr-only">Progress</h1>
-          <section aria-label="Your year" className="mx-auto flex max-w-[80rem] items-center gap-5 px-4 pt-6 sm:gap-12 sm:px-8 sm:pt-12">
-            <YearRing isRead={d => progress.has(d)} today={today.dayNumber} rest="rgb(143 176 255 / 0.3)" className="ring-glow w-32 shrink-0 sm:w-64">
-              <span aria-hidden className="display pt-1 text-4xl sm:text-7xl">{completedCount}</span>
-            </YearRing>
-            <div className="min-w-0">
-              <p className="text-xl font-bold leading-tight sm:text-4xl">{completedCount} of 365 days read</p>
-              <p className="mt-1 text-base text-[#dce8ff]/85 sm:mt-2 sm:text-xl">
-                {behind === 0 ? "You're up to date." : `You have ${plural(behind, "day")} to catch up on.`}
-              </p>
-              {behind > 0 && (
-                <Button className="mt-3 h-11 bg-[#dce8ff] text-base font-semibold text-[#0a1430] hover:bg-[#f0f5ff]" onClick={openMissed}>
-                  Show missed days
-                </Button>
-              )}
-            </div>
-          </section>
-          <BookShelf
-            progress={progress}
-            today={today.dayNumber}
-            onOpenDay={openDay}
-            title={SHELF_TITLE}
-          />
-        </main>
-        <SiteFooter />
-        <BottomNav />
-      </div>
-    );
-  }
-
-  if (view === "more") {
-    return (
-      <div className="min-h-screen pb-14 md:pb-0">
-        <AppHeader />
-        <main className="mx-auto max-w-2xl px-4 py-6 sm:px-8 sm:py-10">
-          <h1 className="text-2xl [overflow-wrap:anywhere]">{profile?.full_name}</h1>
-          <p className="text-muted-foreground [overflow-wrap:anywhere]">{profile?.email}</p>
-          <ul className="mt-5 border-t text-lg">
-            {isAdmin && (
-              <li className="border-b">
-                <Link to="/admin" className="flex h-14 items-center gap-3 hover:underline hover:underline-offset-4">
-                  <Users aria-hidden className="h-5 w-5" /> Readers
-                </Link>
-              </li>
-            )}
-            <li className="border-b">
-              <button type="button" onClick={signOut} className="flex h-14 w-full items-center gap-3 text-left hover:underline hover:underline-offset-4">
-                <LogOut aria-hidden className="h-5 w-5" /> Sign out
-              </button>
-            </li>
-          </ul>
-        </main>
-        <BottomNav />
-      </div>
-    );
-  }
-
   return (
     <div className="night pb-14 md:pb-0">
       <AppHeader />
@@ -490,7 +421,7 @@ export default function Dashboard() {
         </div>
       </div>
       </div>
-      <BookShelf progress={progress} today={today.dayNumber} onOpenDay={openDay} title={SHELF_TITLE} />
+      <BookShelf progress={progress} today={today.dayNumber} onOpenDay={openDay} title={<>66 books, <span className="text-[var(--gold)]">one shelf</span></>} />
       </main>
       <SiteFooter />
       <BottomNav />

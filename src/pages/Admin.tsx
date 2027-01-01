@@ -297,7 +297,7 @@ export default function Admin() {
         </div>
       </main>
       <SiteFooter />
-      <BottomNav active="/more" />
+      <BottomNav />
     </div>
   );
 }
