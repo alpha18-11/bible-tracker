@@ -37,11 +37,11 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
 
   return (
     <section aria-labelledby="shelf" className="night overflow-hidden">
-      <div className="mx-auto max-w-[80rem] px-4 py-14 sm:px-8 sm:py-20">
-        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-end">
+      <div className="mx-auto max-w-[80rem] px-4 py-7 sm:px-8 sm:py-14">
+        <div className="grid gap-x-16 gap-y-4 sm:gap-y-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-end">
           <div>
-            <h2 id="shelf" className="display max-w-[12ch] text-[3.5rem] uppercase sm:text-[7rem]">{title}</h2>
-            <p className="mt-4 max-w-[46ch] text-lg leading-relaxed text-[#dce8ff]/85">
+            <h2 id="shelf" className="display max-w-[12ch] text-[2.4rem] uppercase sm:text-[5rem]">{title}</h2>
+            <p className="mt-1 max-w-[46ch] text-base sm:mt-4 sm:text-lg leading-relaxed text-[#dce8ff]/85">
               {children ?? (
                 <>
                   Each spine turns to gold as you read it.{" "}
@@ -73,7 +73,7 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
         </div>
 
         {["Old Testament", "New Testament"].map(testament => (
-          <div key={testament} className="mt-12">
+          <div key={testament} className="mt-5 sm:mt-10">
             <div className="-mx-4 overflow-x-auto px-4 pt-4 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0">
               <div className="min-w-max lg:min-w-0">
                 <ul aria-label={testament} className="flex items-end gap-[2px]">

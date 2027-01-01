@@ -1,6 +1,5 @@
-import { NavLink, Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { LogOut } from "lucide-react";
-import Brand from "@/components/Brand";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
@@ -11,39 +10,41 @@ const tab = ({ isActive }: { isActive: boolean }) =>
   cn(
     "flex h-full items-center border-b-[3px] pt-[3px] text-base",
     focus,
-    isActive ? "border-[#dce8ff] font-semibold" : "border-transparent text-[#dce8ff]/80 hover:text-[#dce8ff]",
+    isActive ? "border-[var(--gold)] font-semibold" : "border-transparent text-[#dce8ff]/80 hover:text-[#dce8ff]",
   );
 
 export default function AppHeader() {
-  const { profile, isAdmin, signOut } = useAuth();
+  const { profile, isAdmin, isApproved, signOut } = useAuth();
+  const name = profile?.full_name?.trim();
 
   return (
-    <header className="sticky top-0 z-40 bg-[#04091a] text-[#dce8ff]">
-      <div className="mx-auto flex h-16 max-w-[80rem] items-center gap-5 px-4 sm:gap-10 sm:px-8">
-        <Link to="/" aria-label="Bethesda Church, my reading" className={cn("min-w-0", focus)}>
-          {/* On small phones the admin links need the room, so the name gives way to the logo */}
-          <span className={cn(isAdmin && "max-[430px]:block max-[430px]:w-10 max-[430px]:overflow-hidden")}>
-            <Brand />
-          </span>
+    <header className="sticky top-0 z-40 shrink-0 bg-[#04091a] text-[#dce8ff]">
+      <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-8 md:h-16 md:gap-8">
+        <Link to="/" aria-label="Bethesda Church, home" className={cn("shrink-0", focus)}>
+          <img src="/bethesda-logo-192.png" alt="" width={40} height={40} className="h-9 w-9 md:h-10 md:w-10" />
         </Link>
-        {isAdmin && (
-          <nav aria-label="Main" className="flex h-full gap-5 sm:gap-7">
-            <NavLink to="/" end className={tab}>Reading</NavLink>
-            <NavLink to="/admin" className={tab}>Readers</NavLink>
+        {(isApproved || isAdmin) && (
+          <nav aria-label="Main" className="hidden h-full gap-7 md:flex">
+            <NavLink to="/" end className={tab}>Home</NavLink>
+            <NavLink to="/plan" className={tab}>Plan</NavLink>
+            <NavLink to="/progress" className={tab}>Progress</NavLink>
+            {isAdmin && <NavLink to="/admin" className={tab}>Readers</NavLink>}
           </nav>
         )}
-        <div className="ml-auto flex min-w-0 items-center gap-4">
-          {profile?.full_name && (
-            <span className="hidden max-w-[16rem] truncate text-base text-[#dce8ff]/80 md:block">{profile.full_name}</span>
+        <p className="min-w-0 truncate text-base font-semibold md:ml-auto md:font-normal">
+          {name ? `Welcome, ${name}` : "Bethesda Church"}
+        </p>
+        <button
+          type="button"
+          onClick={signOut}
+          className={cn(
+            "h-11 shrink-0 items-center gap-2 text-base hover:underline hover:underline-offset-4 md:flex",
+            isApproved || isAdmin ? "hidden" : "ml-auto flex md:ml-0",
+            focus,
           )}
-          <button
-            type="button"
-            onClick={signOut}
-            className={cn("flex h-11 shrink-0 items-center gap-2 text-base hover:underline hover:underline-offset-4", focus)}
-          >
-            <LogOut className="h-4 w-4 -translate-y-0.5" aria-hidden /> Sign out
-          </button>
-        </div>
+        >
+          <LogOut className="h-4 w-4 -translate-y-0.5" aria-hidden /> Sign out
+        </button>
       </div>
     </header>
   );

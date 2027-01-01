@@ -103,6 +103,14 @@
     box-shadow: 0 0 0 6px rgb(190 210 255 / 0.16), 0 30px 70px -20px rgb(4 9 26 / 0.75);
   }
 
+  .card {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--card));
+    background-image: var(--grain-paper);
+    border-radius: 1rem;
+    box-shadow: 0 10px 28px -14px rgb(4 9 26 / 0.7);
+  }
+
   .gilt {
     background-color: #e8b94f;
     background-image: var(--grain-paper), linear-gradient(100deg, #c98f22, #f6d680 42%, #dca93b 70%, #b97f1a);

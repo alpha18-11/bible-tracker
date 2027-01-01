@@ -73,7 +73,7 @@ function AppRoutes() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route
-        path="/"
+        path="/:view?"
         element={
           <ProtectedRoute>
             <Dashboard />
