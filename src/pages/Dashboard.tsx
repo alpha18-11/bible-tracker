@@ -21,6 +21,13 @@ const VIEWS = ["plan", "progress", "more"];
 
 const planByMonth = MONTHS.map((_, m) => readingPlan.filter(d => monthOf(d.date) === m));
 
+/** Whole weeks, Sunday to Saturday, that cover a month */
+const calendarDays = (year: number, month: number) => {
+  const lead = new Date(year, month, 1).getDay();
+  const length = new Date(year, month + 1, 0).getDate();
+  const cells = Math.ceil((lead + length) / 7) * 7;
+  return Array.from({ length: cells }, (_, i) => new Date(year, month, i - lead + 1));
+};
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
@@ -427,26 +434,53 @@ export default function Dashboard() {
                 </Button>
               </div>
             </div>
-            <ul className="mt-2 grid flex-1 auto-rows-fr grid-cols-7 gap-1 sm:mt-4 sm:gap-2">
-              {planByMonth[currentMonth].map(d => {
+            <div aria-hidden className="mt-1.5 grid grid-cols-7 gap-1 text-center text-sm font-semibold leading-tight sm:mt-4 sm:gap-2 sm:text-base">
+              {["S", "M", "T", "W", "T", "F", "S"].map((letter, k) => (
+                <span key={k} className={k === 0 ? "text-ribbon" : "text-muted-foreground"}>{letter}</span>
+              ))}
+            </div>
+            <ul className="mt-0.5 grid flex-1 auto-rows-fr grid-cols-7 gap-x-1 gap-y-0.5 sm:mt-2 sm:gap-2">
+              {calendarDays(year, currentMonth).map(date => {
+                const day = date.getDate();
+                const sunday = date.getDay() === 0;
+                const inMonth = date.getMonth() === currentMonth;
+                const cell = "relative flex h-full w-full items-center justify-center rounded-lg pt-[0.15em] text-base tabular-nums sm:text-xl";
+
+                // The plan covers one year (and has no 29 February), so these dates are only there to complete the week
+                if (date.getFullYear() !== year || (date.getMonth() === 1 && day === 29)) {
+                  return (
+                    <li key={date.toDateString()} className="min-h-6 sm:min-h-[2.75rem]">
+                      <span className={cn(cell, "text-muted-foreground")}>{day}</span>
+                    </li>
+                  );
+                }
+
+                const d = readingPlan[dayForDate(date) - 1];
                 const read = progress.has(d.dayNumber);
                 const missed = !read && d.dayNumber < today.dayNumber;
+                const current = d.dayNumber === today.dayNumber;
                 return (
-                  <li key={d.dayNumber} className="min-h-[1.8rem] sm:min-h-[3rem]">
+                  <li key={date.toDateString()} className="min-h-6 sm:min-h-[2.75rem]">
                     <button
                       type="button"
                       aria-pressed={d.dayNumber === shown.dayNumber}
-                      aria-label={`${dateOf(d.dayNumber)}, ${range(d.english)}, ${read ? "read" : missed ? "missed" : "not read"}`}
+                      aria-current={current ? "date" : undefined}
+                      aria-label={`${dateOf(d.dayNumber)}, ${date.toLocaleDateString("en-IN", { weekday: "long" })}, ${range(d.english)}, ${read ? "read" : missed ? "missed" : "not read"}`}
                       onClick={() => show(d.dayNumber)}
                       className={cn(
-                        "relative flex h-full w-full items-center justify-center rounded-lg border pt-[0.15em] text-base font-semibold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xl",
-                        read ? "gilt border-[#9a6a14] text-[#0a1430]" : "border-border hover:bg-accent",
-                        d.dayNumber === today.dayNumber && "border-2 border-ribbon",
-                        d.dayNumber === shown.dayNumber && "ring-2 ring-foreground",
+                        cell,
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        !inMonth && "text-muted-foreground hover:bg-accent",
+                        inMonth && "border font-semibold",
+                        inMonth && !read && !current && cn("border-border hover:bg-accent", sunday && "text-ribbon"),
+                        inMonth && read && "gilt border-[#9a6a14] text-[#0a1430]",
+                        inMonth && current && (read ? "border-2 border-foreground" : "border-foreground bg-foreground text-card"),
+                        d.dayNumber === shown.dayNumber && "ring-2 ring-primary ring-offset-1 ring-offset-card",
                       )}
                     >
-                      {Number(d.date.split("-")[0])}
-                      {missed && <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-ribbon" />}
+                      {day}
+                      {inMonth && missed && <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-ribbon" />}
+                      {!inMonth && read && <span aria-hidden className="gilt absolute inset-x-1.5 bottom-0.5 h-1 rounded-full" />}
                     </button>
                   </li>
                 );

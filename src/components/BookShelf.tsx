@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { books, bookForDay, type Book } from "@/data/books";
+import { books, bookForDay, chaptersRead, percentRead, type Book } from "@/data/books";
 import { dateOf } from "@/data/calendar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,8 +15,6 @@ const CLOTH: Record<string, string> = {
   Prophecy: "#3a6ad8",
 };
 
-const height = (b: Book) => Math.round(132 + Math.sqrt(b.chapters / 150) * 104);
-
 interface Props {
   progress: Map<number, boolean>;
   today: number;
@@ -30,8 +28,8 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
   const [picked, setPicked] = useState(() => bookForDay(today).name);
   const book = books.find(b => b.name === picked)!;
 
-  const readOf = (b: Book) => b.days.filter(d => progress.has(d)).length;
-  const finished = books.filter(b => b.days.length > 0 && readOf(b) === b.days.length).length;
+  const readOf = (b: Book) => chaptersRead(b, d => progress.has(d));
+  const finished = books.filter(b => readOf(b) === b.chapters).length;
   const read = readOf(book);
   const next = book.days.find(d => !progress.has(d));
 
@@ -57,9 +55,7 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
               <span lang="te" className="text-xl font-medium text-[#dce8ff]/85">{book.telugu}</span>
             </p>
             <p className="mt-1 text-lg text-[#dce8ff]/85">
-              {read === book.days.length
-                ? `Finished. All ${book.days.length === 1 ? "of it" : `${book.days.length} readings`} done.`
-                : `${read} of ${book.days.length} ${book.days.length === 1 ? "reading" : "readings"} done`}
+              {read} of {book.chapters} {book.chapters === 1 ? "chapter" : "chapters"} read ({percentRead(read, book.chapters)}%)
             </p>
             {next && onOpenDay && (
               <Button
@@ -78,7 +74,9 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
               <div className="min-w-max lg:min-w-0">
                 <ul aria-label={testament} className="flex items-end gap-[2px]">
                   {books.filter(b => b.testament === testament).map((b, i, shelf) => {
-                    const share = b.days.length ? readOf(b) / b.days.length : 0;
+                    const done = readOf(b);
+                    const share = done / b.chapters;
+                    const label = `${b.name} (${done}/${b.chapters})`;
                     const on = b.name === picked;
                     const newSection = i > 0 && shelf[i - 1].section !== b.section;
                     return (
@@ -87,20 +85,23 @@ export default function BookShelf({ progress, today, onOpenDay, title, children 
                         className={cn("w-[1.875rem] shrink-0 lg:w-auto lg:min-w-0 lg:shrink", newSection && "ml-2")}
                         style={{ flexGrow: 1, flexBasis: 0 }}
                       >
+                        <span aria-hidden className="mb-1 block h-4 text-center text-[0.8125rem] font-semibold leading-4 tabular-nums text-[var(--gold)] [font-stretch:80%]">
+                          {done > 0 && `${percentRead(done, b.chapters)}%`}
+                        </span>
                         <button
                           type="button"
                           aria-pressed={on}
-                          aria-label={`${b.name}, ${readOf(b)} of ${b.days.length} readings done`}
+                          aria-label={`${b.name}, ${done} of ${b.chapters} chapters read, ${percentRead(done, b.chapters)}%`}
                           onClick={() => setPicked(b.name)}
                           className={cn(
-                            "spine relative block w-full overflow-hidden rounded-t-[3px] transition-[height,filter] duration-200 hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dce8ff]",
+                            "spine relative block h-52 w-full overflow-hidden rounded-t-[3px] transition-[filter] duration-200 hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dce8ff]",
                             on && "ring-2 ring-[#dce8ff]",
                           )}
-                          style={{ height: height(b) + (on ? 14 : 0), backgroundColor: CLOTH[b.section] }}
+                          style={{ backgroundColor: CLOTH[b.section] }}
                         >
-                          <span aria-hidden className="spine-title text-[#e6eeff]">{b.name}</span>
+                          <span aria-hidden className="spine-title text-[#e6eeff]">{label}</span>
                           <span aria-hidden className="gilt absolute inset-0 transition-[clip-path] duration-700" style={{ clipPath: `inset(${(1 - share) * 100}% 0 0 0)` }}>
-                            <span className="spine-title text-[#0a1430]">{b.name}</span>
+                            <span className="spine-title text-[#0a1430]">{label}</span>
                           </span>
                         </button>
                       </li>

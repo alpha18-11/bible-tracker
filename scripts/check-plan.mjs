@@ -11,7 +11,7 @@ const load = async entry => {
   return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
 };
 const { readingPlan } = await load("src/data/readingPlan.ts");
-const { books } = await load("src/data/books.ts");
+const { books, chaptersRead, percentRead } = await load("src/data/books.ts");
 const { dayForDate, range } = await load("src/data/calendar.ts");
 
 const problems = [];
@@ -52,7 +52,7 @@ readingPlan.forEach((d, i) => {
 });
 
 // 2. Real books and chapters, and the same portion in English and Telugu
-const whole = {}, part = {}, telugu = {};
+const whole = {}, part = {}, partDays = {}, telugu = {};
 const REF = /^(\d+)(?::(\d+))?(?:-(\d+)(?::(\d+))?)?$/;
 const add = (map, key, value) => (map[key] ??= []).push(value);
 for (const d of readingPlan) {
@@ -75,13 +75,13 @@ for (const d of readingPlan) {
       const m = ref.trim().match(REF);
       if (!m) { fail(`Day ${d.dayNumber}: can't read "${ref.trim()}"`); continue; }
       const [c, v, c2, v2] = m.slice(1).map(n => (n ? Number(n) : undefined));
-      if (v && c2 && !v2) { add(part, `${book} ${c}`, [v, c2]); continue; }
+      if (v && c2 && !v2) { add(part, `${book} ${c}`, [v, c2]); add(partDays, `${book} ${c}`, d.dayNumber); continue; }
       if (v) { fail(`Day ${d.dayNumber}: can't check "${ref.trim()}"`); continue; }
       const end = c2 ?? c;
       if (end < c) fail(`Day ${d.dayNumber}: "${ref.trim()}" runs backwards`);
       if (end > CHAPTERS[book]) fail(`Day ${d.dayNumber}: ${book} has no chapter ${end}`);
       for (let n = c; n <= (v2 ? end - 1 : end); n++) add(whole, `${book} ${n}`, d.dayNumber);
-      if (v2) add(part, `${book} ${end}`, [1, v2]);
+      if (v2) { add(part, `${book} ${end}`, [1, v2]); add(partDays, `${book} ${end}`, d.dayNumber); }
     }
   });
 }
@@ -124,6 +124,33 @@ for (const b of books) {
   if (!days.length || days.join() !== b.days.join()) fail(`The shelf has the wrong days for ${b.name}`);
   if (b.chapters !== CHAPTERS[name]) fail(`The shelf has the wrong chapter count for ${b.name}`);
   if (b.telugu !== telugu[name]) fail(`The shelf has the wrong Telugu name for ${b.name}`);
+}
+// Chapter counts on the shelf: nothing at the start, everything at the end, and each day adds what it should
+{
+  const all = books.reduce((n, b) => n + chaptersRead(b, () => true), 0);
+  const none = books.reduce((n, b) => n + chaptersRead(b, () => false), 0);
+  if (all !== 1189) fail(`Finishing the plan counts ${all} chapters instead of 1,189`);
+  if (none !== 0) fail(`The shelf counts ${none} chapters before anything is read`);
+  for (const b of books) {
+    if (chaptersRead(b, () => true) !== b.chapters) fail(`${b.name} can't reach 100%`);
+    const days = new Set(b.days);
+    if (chaptersRead(b, d => !days.has(d)) !== 0) fail(`${b.name} counts chapters from days that don't include it`);
+  }
+  // Read in order, the running total must match an independent count taken from the lists above
+  for (const upTo of [1, 29, 60, 121, 152, 209, 282, 301, 345, 364]) {
+    const isRead = d => d <= upTo;
+    for (const b of books) {
+      const name = b.name === "Psalms" ? "Psalm" : b.name;
+      let want = 0;
+      for (let n = 1; n <= b.chapters; n++) {
+        const key = `${name} ${n}`, pieces = partDays[key] ?? [];
+        if ((whole[key] ?? []).some(isRead) || (pieces.length && pieces.every(isRead))) want++;
+      }
+      const got = chaptersRead(b, isRead);
+      if (got !== want) fail(`After day ${upTo}, ${b.name} shows ${got} chapters instead of ${want}`);
+    }
+  }
+  if (percentRead(0, 50) !== 0 || percentRead(1, 150) !== 1 || percentRead(149, 150) !== 99 || percentRead(50, 50) !== 100) fail("Percentages are wrong");
 }
 for (const d of readingPlan) {
   for (const text of [d.english, d.telugu]) {
