@@ -26,7 +26,8 @@
   --success: 226 78% 44%;
   --success-foreground: 0 0% 100%;
   --ribbon: 356 72% 40%;
-  --radius: 0.375rem;
+  --radius: 0.75rem;
+  --gold: #f0c65a;
 
   --grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .2 0 0 0 -1.1 .72'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.2'/%3E%3C/svg%3E");
   --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 .25 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='.3'/%3E%3Crect width='300' height='300' filter='url(%23d)' opacity='.3'/%3E%3C/svg%3E");
@@ -55,11 +56,87 @@
 }
 
 @layer components {
-  /* Printed blue: one flat ink with visible grain */
-  .masthead {
-    background-color: #1746b0;
-    background-image: var(--grain-light);
+  /* Night blue with one light, behind the Bible */
+  .night {
+    background-color: #0a1430;
+    background-image: linear-gradient(rgb(10 20 48 / 0.62), rgb(10 20 48 / 0.62)), var(--grain-light);
     color: #dce8ff;
+  }
+
+  /* One blue, lit from behind the Bible and falling into night at the foot */
+  .stage {
+    background-color: #0a1430;
+    background-image:
+      var(--grain-light),
+      radial-gradient(46rem 34rem at var(--light, 74% 50%), #4d83ff 0%, rgb(54 109 250 / 0.75) 34%, transparent 72%),
+      linear-gradient(180deg, #1a45cf 0%, #1c4be0 52%, #12318f 80%, #0a1430 100%);
+    color: #eaf1ff;
+  }
+
+  /* On paper the gold has to be darker to be seen */
+  .year-ring {
+    --gold: #b57a12;
+  }
+
+  .ring-glow {
+    filter: drop-shadow(0 0 22px rgb(232 185 79 / 0.3));
+  }
+
+  /* Morning: the light part of the page rises as a curve out of the dark */
+  .horizon {
+    position: relative;
+    border-radius: 50% 50% 0 0 / clamp(2.5rem, 7vw, 7rem) clamp(2.5rem, 7vw, 7rem) 0 0;
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--background));
+    background-image: var(--grain-paper);
+    box-shadow:
+      0 -3px 0 #a9c3ff,
+      0 -10px 40px rgb(92 142 255 / 0.9),
+      0 -40px 120px rgb(43 99 240 / 0.75);
+  }
+
+  .sheet {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--card));
+    background-image: var(--grain-paper);
+    border-radius: 1.25rem;
+    box-shadow: 0 0 0 6px rgb(190 210 255 / 0.16), 0 30px 70px -20px rgb(4 9 26 / 0.75);
+  }
+
+  .gilt {
+    background-color: #e8b94f;
+    background-image: var(--grain-paper), linear-gradient(100deg, #c98f22, #f6d680 42%, #dca93b 70%, #b97f1a);
+  }
+
+  /* Raised bands and rounded edges of a bound spine */
+  .spine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(90deg, rgb(0 0 0 / 0.34), transparent 24%, rgb(255 255 255 / 0.16) 46%, transparent 68%, rgb(0 0 0 / 0.3)),
+      linear-gradient(#e8b94f, #e8b94f),
+      linear-gradient(#e8b94f, #e8b94f);
+    background-size: 100% 100%, 100% 1px, 100% 1px;
+    background-position: 0 0, 0 9px, 0 calc(100% - 9px);
+    background-repeat: no-repeat;
+  }
+
+  .spine-title {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-inline: 20px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-stretch: 78%;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .display {
@@ -74,7 +151,9 @@
   .book {
     position: relative;
     perspective: 2200px;
-    border: 1px solid hsl(var(--foreground) / 0.55);
+    border: 1px solid hsl(var(--foreground) / 0.3);
+    border-radius: 0 0 1.25rem 1.25rem;
+    overflow: clip;
     background: hsl(var(--card));
   }
 

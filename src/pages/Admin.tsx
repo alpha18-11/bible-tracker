@@ -164,6 +164,7 @@ export default function Admin() {
 
   const completed = new Map(progress.map(p => [p.user_id, p.completed]));
   const count = (f: Filter) => (f === "all" ? profiles.length : profiles.filter(p => p.approval_status === f).length);
+  const together = progress.reduce((sum, p) => sum + p.completed, 0);
   const query = search.trim().toLowerCase();
   const order = { pending: 0, approved: 1, rejected: 2 };
   const shown = profiles
@@ -186,15 +187,25 @@ export default function Admin() {
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl">Readers</h1>
-          <Button variant="outline" className="h-11 text-base" onClick={exportData}>
-            <Download /> Download progress
-          </Button>
+      <main className="flex-1">
+        <div className="stage" style={{ "--light": "82% 30%" } as React.CSSProperties}>
+          <div className="mx-auto flex max-w-[80rem] flex-wrap items-end justify-between gap-x-10 gap-y-6 px-4 pb-32 pt-10 sm:px-8 sm:pt-16">
+            <div>
+              <h1 className="display text-[4.5rem] uppercase sm:text-[8rem]">Readers</h1>
+              <p className="mt-3 max-w-[48ch] text-lg leading-relaxed">
+                {count("approved") === 0
+                  ? "Approve your first reader to get the church started."
+                  : `${count("approved")} ${count("approved") === 1 ? "person has" : "people have"} read ${together.toLocaleString("en-IN")} ${together === 1 ? "day" : "days"} of the Bible between them this year.`}
+              </p>
+            </div>
+            <Button className="h-12 bg-[#dce8ff] px-5 text-base font-semibold text-[#0a1430] hover:bg-[#f0f5ff]" onClick={exportData}>
+              <Download /> Download progress
+            </Button>
+          </div>
         </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="mx-auto -mt-20 mb-20 max-w-[80rem] px-4 sm:px-8">
+        <div className="sheet p-4 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Filter readers" className="flex flex-wrap gap-1">
             {filters.map(([value, label]) => (
               <button
@@ -203,7 +214,7 @@ export default function Admin() {
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
                 className={cn(
-                  "h-11 rounded-md px-3 pt-[0.2em] text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "h-11 rounded-full px-4 pt-[0.2em] text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   filter === value ? "bg-foreground font-semibold text-background" : "hover:bg-secondary",
                 )}
               >
@@ -253,8 +264,8 @@ export default function Admin() {
                     <td className="mt-2 md:mt-0">
                       {u.approval_status === "approved" && (
                         <span className="flex items-center gap-3">
-                          <span aria-hidden className="h-2 w-24 bg-secondary">
-                            <span className="block h-full bg-primary" style={{ width: `${(days / 365) * 100}%` }} />
+                          <span aria-hidden className="h-2.5 w-24 bg-secondary">
+                            <span className="gilt block h-full" style={{ width: `${(days / 365) * 100}%` }} />
                           </span>
                           <span className="whitespace-nowrap tabular-nums">{days} of 365</span>
                         </span>
@@ -281,6 +292,8 @@ export default function Admin() {
             </tbody>
           </table>
         )}
+        </div>
+        </div>
       </main>
       <SiteFooter />
     </div>

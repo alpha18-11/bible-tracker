@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import AuthShell from '@/components/AuthShell';
+import WelcomeStory from '@/components/WelcomeStory';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +34,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const { user, signIn, signUp, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [tab, setTab] = useState('signin');
   
   // Sign Up form state
   const [signUpData, setSignUpData] = useState({
@@ -154,8 +156,18 @@ export default function Auth() {
   }
 
   return (
-    <AuthShell>
-        <Tabs defaultValue="signin" className="w-full">
+    <AuthShell
+      story={
+        <WelcomeStory
+          onJoin={() => {
+            setTab("signup");
+            window.scrollTo({ top: 0 });
+            setTimeout(() => document.getElementById("signup-name")?.focus(), 50);
+          }}
+        />
+      }
+    >
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="mb-8 grid h-12 w-full grid-cols-2">
             <TabsTrigger 
               value="signin" 

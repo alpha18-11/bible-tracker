@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
 const focus =
-  "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dce8ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1b3e]";
+  "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dce8ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#04091a]";
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -18,8 +18,8 @@ export default function AppHeader() {
   const { profile, isAdmin, signOut } = useAuth();
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0d1b3e] text-[#dce8ff]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-5 px-4 sm:gap-10 sm:px-8">
+    <header className="sticky top-0 z-40 bg-[#04091a] text-[#dce8ff]">
+      <div className="mx-auto flex h-16 max-w-[80rem] items-center gap-5 px-4 sm:gap-10 sm:px-8">
         <Link to="/" aria-label="Bethesda Church, my reading" className={cn("min-w-0", focus)}>
           {/* On small phones the admin links need the room, so the name gives way to the logo */}
           <span className={cn(isAdmin && "max-[430px]:block max-[430px]:w-10 max-[430px]:overflow-hidden")}>

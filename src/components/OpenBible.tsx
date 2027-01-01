@@ -1,8 +1,12 @@
 import { useEffect, useRef } from "react";
 
-const PAD = { left: 130, bottom: 70, top: 10, right: 10 };
-const INK = [13, 27, 62];
-const LIGHT = [220, 232, 255];
+const PAD = { left: 190, bottom: 90, top: 10, right: 10 };
+const INK = [8, 16, 42];
+const LIGHT = [226, 236, 255];
+const GOLD = [240, 188, 74];
+const RED = [212, 44, 52];
+const DARK_GOLD = [122, 78, 14];
+const DARK_RED = [110, 12, 24];
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -12,7 +16,7 @@ const hash = (x: number, y: number) => {
 };
 
 /**
- * An open Bible printed in two inks, crumbling into grains at one edge.
+ * An open Bible printed in four inks, crumbling into grains at one edge.
  * `complete` (0 to 1) is how much of the year has been read: the book
  * gathers itself together as the days are ticked off.
  */
@@ -46,12 +50,14 @@ export default function OpenBible({ complete = 0, className }: { complete?: numb
           let py = y + PAD.top;
           if (loose > 0) {
             if (hash(y, x) < loose * 1.7) continue;
-            px -= Math.round(loose * 210 * hash(x + 9, y));
-            py += Math.round(loose * 110 * (hash(x, y + 5) - 0.25));
+            px -= Math.round(loose * 310 * hash(x + 9, y));
+            py += Math.round(loose * 160 * (hash(x, y + 5) - 0.25));
           }
           if (px < 0 || py < 0 || px >= W || py >= canvas.height) continue;
           const lit = data[i] / 255 > (small ? 0.15 + hash(x + 3, y + 7) * 0.7 : (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16);
-          const c = lit ? LIGHT : INK;
+          // The green channel marks what the grain belongs to: paper, gilt edge or ribbon
+          const part = data[i + 1];
+          const c = part > 200 ? (lit ? RED : DARK_RED) : part > 60 ? (lit ? GOLD : DARK_GOLD) : lit ? LIGHT : INK;
           const o = (py * W + px) * 4;
           out.data[o] = c[0];
           out.data[o + 1] = c[1];
@@ -95,5 +101,5 @@ export default function OpenBible({ complete = 0, className }: { complete?: numb
     };
   }, [complete]);
 
-  return <canvas ref={ref} width={560} height={444} aria-hidden className={className} />;
+  return <canvas ref={ref} width={820} height={637} aria-hidden className={className} />;
 }
