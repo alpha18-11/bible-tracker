@@ -1,79 +1,35 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
-  --font-size: 16px;
-  /* Deep black background like Bending Spoons */
-  --background: 0 0% 4%;
-  --foreground: 0 0% 98%;
-  --card: 0 0% 8%;
-  --card-foreground: 0 0% 98%;
-  --popover: 0 0% 8%;
-  --popover-foreground: 0 0% 98%;
-  /* Purple primary */
-  --primary: 280 70% 55%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 12%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 55%;
-  /* Pink accent for gradient effect */
-  --accent: 320 65% 55%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 0 72% 51%;
+  /* Thin Bible paper, blue book-cloth, red-letter ink */
+  --background: 210 14% 93%;
+  --foreground: 228 40% 12%;
+  --card: 60 14% 98%;
+  --card-foreground: 214 32% 15%;
+  --popover: 60 14% 98%;
+  --popover-foreground: 214 32% 15%;
+  --primary: 226 78% 44%;
+  --primary-foreground: 80 30% 97%;
+  --secondary: 200 14% 87%;
+  --secondary-foreground: 214 32% 15%;
+  --muted: 200 12% 88%;
+  --muted-foreground: 212 14% 36%;
+  --accent: 205 28% 85%;
+  --accent-foreground: 212 50% 20%;
+  --destructive: 3 68% 41%;
   --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 15%;
-  --input: 0 0% 12%;
-  --input-background: 0 0% 10%;
-  --switch-background: 0 0% 20%;
-  --ring: 280 70% 55%;
-  
-  /* Gradient colors - purple to pink like the reference */
-  --gradient-purple: 280 70% 55%;
-  --gradient-pink: 320 65% 55%;
-  --gradient-blue: 260 60% 50%;
-  --gradient-cyan: 240 50% 45%;
-  
-  /* Success color */
-  --success: 142 76% 36%;
+  --border: 200 10% 76%;
+  --input: 205 10% 58%;
+  --ring: 226 78% 44%;
+  --success: 226 78% 44%;
   --success-foreground: 0 0% 100%;
-  
-  --radius: 0.5rem;
-}
+  --ribbon: 3 72% 42%;
+  --radius: 0.25rem;
 
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-success: hsl(var(--success));
-  --color-success-foreground: hsl(var(--success-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-input-background: hsl(var(--input-background));
-  --color-switch-background: hsl(var(--switch-background));
-  --color-ring: hsl(var(--ring));
-  
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .2 0 0 0 -1.1 .72'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
+  --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 .25 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='.3'/%3E%3Crect width='300' height='300' filter='url(%23d)' opacity='.3'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -81,188 +37,115 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground overflow-x-hidden;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    width: 100%;
-    max-width: 100vw;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-background text-foreground font-sans antialiased;
+    background-image: var(--grain-paper);
   }
-  
-  * {
-    box-sizing: border-box;
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-bold;
+    text-wrap: balance;
   }
-  
-  /* Display headings use elegant serif italic for accent */
-  h1, h2, h3 {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-weight: 300;
-    letter-spacing: -0.02em;
+}
+
+@layer components {
+  /* First light: grain over a blue sky, sunrise low on the right */
+  .dawn {
+    background-color: #1a45d6;
+    background-image:
+      var(--grain-light),
+      radial-gradient(60% 55% at 88% 108%, #ffd9a8 0%, #f2a59c 28%, transparent 72%),
+      radial-gradient(75% 90% at 72% 88%, #6f8dff 0%, transparent 70%),
+      linear-gradient(155deg, #1638c4, #1f4fe6);
+    color: #fff;
   }
-  
-  /* Italic accent class for "Maybe." style text */
-  .accent-italic {
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    font-style: italic;
-    font-weight: 400;
-    background: linear-gradient(135deg, hsl(var(--gradient-purple)), hsl(var(--gradient-pink)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+
+  .display {
+    font-family: "Anek Telugu Variable", system-ui, sans-serif;
+    font-stretch: 75%;
+    font-weight: 800;
+    line-height: 0.86;
+    letter-spacing: -0.015em;
   }
-  
-  /* Abstract gradient background */
-  .gradient-bg {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--gradient-purple) / 0.15) 0%,
-      hsl(var(--gradient-pink) / 0.1) 25%,
-      hsl(var(--gradient-blue) / 0.15) 50%,
-      hsl(var(--gradient-cyan) / 0.1) 75%,
-      hsl(var(--gradient-purple) / 0.1) 100%
-    );
+
+  .ribbon {
+    width: 1.5rem;
+    background-color: hsl(var(--ribbon));
+    background-image: var(--grain-light);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.7rem), 0 100%);
   }
-  
-  /* Animated gradient orbs */
-  .gradient-orb {
-    position: fixed;
-    border-radius: 50%;
-    filter: blur(100px);
-    pointer-events: none;
-    z-index: 0;
-  }
-  
-  .gradient-orb-1 {
-    width: 600px;
-    height: 600px;
-    background: linear-gradient(135deg, hsl(var(--gradient-purple) / 0.3), hsl(var(--gradient-pink) / 0.2));
-    top: -200px;
-    left: -200px;
-    animation: float-orb 20s ease-in-out infinite;
-  }
-  
-  .gradient-orb-2 {
-    width: 500px;
-    height: 500px;
-    background: linear-gradient(135deg, hsl(var(--gradient-blue) / 0.25), hsl(var(--gradient-cyan) / 0.2));
-    bottom: -150px;
-    right: -150px;
-    animation: float-orb 25s ease-in-out infinite reverse;
-  }
-  
-  .gradient-orb-3 {
-    width: 400px;
-    height: 400px;
-    background: linear-gradient(135deg, hsl(var(--gradient-pink) / 0.2), hsl(var(--gradient-purple) / 0.15));
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    animation: pulse-orb 15s ease-in-out infinite;
-  }
-  
-  @keyframes float-orb {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    25% { transform: translate(50px, 30px) scale(1.1); }
-    50% { transform: translate(-30px, 60px) scale(0.95); }
-    75% { transform: translate(40px, -20px) scale(1.05); }
-  }
-  
-  @keyframes pulse-orb {
-    0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
-    50% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.2); }
-  }
-  
-  /* Glass card effect */
-  .glass-card {
-    background: hsl(var(--card) / 0.8);
-    backdrop-filter: blur(20px);
-    border: 1px solid hsl(var(--border) / 0.5);
-    box-shadow: 
-      0 8px 32px hsl(var(--gradient-purple) / 0.1),
-      inset 0 1px 0 hsl(0 0% 100% / 0.05);
-  }
-  
-  /* Gradient text - purple to pink like Bending Spoons */
-  .gradient-text {
-    background: linear-gradient(90deg, hsl(var(--gradient-purple)), hsl(var(--gradient-pink)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  
-  /* Gradient border */
-  .gradient-border {
+
+  /* The open book */
+  .book {
     position: relative;
+    perspective: 2200px;
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: #10173a;
+    padding: 0 0.5rem 0.625rem;
+    box-shadow: 0 30px 50px -30px rgb(16 23 58 / 0.55);
   }
-  
-  .gradient-border::before {
-    content: '';
+
+  .leaf {
+    background-color: hsl(var(--card));
+    background-image: var(--grain-paper);
+  }
+
+  @media (min-width: 768px) {
+    .leaf-left {
+      background-image: linear-gradient(to left, rgb(16 23 58 / 0.24), rgb(16 23 58 / 0.05) 9%, transparent 22%), var(--grain-paper);
+    }
+    .leaf-right {
+      background-image: linear-gradient(to right, rgb(16 23 58 / 0.24), rgb(16 23 58 / 0.05) 9%, transparent 22%), var(--grain-paper);
+    }
+  }
+
+  .turning {
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(135deg, hsl(var(--gradient-purple)), hsl(var(--gradient-pink)), hsl(var(--gradient-blue)));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
+    inset: 0 0.5rem 0.625rem;
     pointer-events: none;
+    transform-origin: left center;
+    animation: turn-next 620ms cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
   }
-  
-  /* Progress bar gradient */
-  .progress-gradient {
-    background: linear-gradient(90deg, hsl(var(--gradient-purple)), hsl(var(--gradient-pink)), hsl(var(--gradient-blue)));
+  .turning.back {
+    transform-origin: right center;
+    animation-name: turn-back;
   }
-  
-  /* Checkbox completed style */
-  .checkbox-completed {
-    background: linear-gradient(135deg, hsl(var(--success)), hsl(142 76% 42%));
-  }
-  
-  /* Clean scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
-  
-  ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--border));
-    border-radius: 4px;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground));
+  @media (min-width: 768px) {
+    .turning {
+      left: 50%;
+    }
+    .turning.back {
+      left: 0.5rem;
+      right: 50%;
+    }
   }
 }
 
-/* Floating animation */
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+@keyframes turn-next {
+  90% { opacity: 1; }
+  to { transform: rotateY(-180deg); opacity: 0; }
+}
+@keyframes turn-back {
+  90% { opacity: 1; }
+  to { transform: rotateY(180deg); opacity: 0; }
 }
 
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-/* Performance optimizations */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
 
-html {
-  font-size: var(--font-size);
-  scroll-behavior: smooth;
+  .turning {
+    display: none;
+  }
 }

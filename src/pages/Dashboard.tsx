@@ -1,235 +1,288 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import OpenBible from "@/components/OpenBible";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { readingPlan } from "@/data/readingPlan";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { Check, LogOut, Shield } from "lucide-react";
 
-import {
-  LogOut,
-  Shield,
-  Check,
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  BookOpen,
-} from "lucide-react";
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const monthOf = (date: string) =>
+  MONTHS.findIndex(m => m.startsWith(date.split("-")[1]));
+
+const planByMonth = MONTHS.map((_, m) => readingPlan.filter(d => monthOf(d.date) === m));
+
+/** "Genesis 4-7" reads better as "Genesis 4–7" */
+const range = (text: string) => text.replace(/(\d)\s*-\s*(\d)/g, "$1–$2");
+
+const greeting = (hour: number) =>
+  hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+function Notice({ title, children, onSignOut }: {
+  title: string;
+  children: React.ReactNode;
+  onSignOut: () => void;
+}) {
+  return (
+    <div className="min-h-screen">
+      <div className="dawn relative h-40">
+        <div aria-hidden className="ribbon absolute right-8 top-0 h-36" />
+      </div>
+      <main className="mx-auto max-w-xl px-6 py-14">
+        <h1 className="text-4xl">{title}</h1>
+        <p className="mb-8 mt-4 max-w-[50ch] text-lg leading-relaxed text-muted-foreground">{children}</p>
+        <Button variant="outline" onClick={onSignOut}>
+          <LogOut /> Sign out
+        </Button>
+      </main>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { profile, isAdmin, signOut, isPending, isApproved } = useAuth();
-
   const {
     progress,
     markComplete,
     markIncomplete,
     completedCount,
-    progressPercentage,
     missedDays,
     isLoading,
   } = useReadingProgress();
 
+  const now = new Date();
   const [showMissedOnly, setShowMissedOnly] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
+  const [currentMonth, setCurrentMonth] = useState(now.getMonth());
 
-  const months = [
-    "January","February","March","April","May","June",
-    "July","August","September","October","November","December",
-  ];
+  // 29 February has no reading of its own, so it stays on the 28th.
+  const monthDays = planByMonth[now.getMonth()];
+  const today = monthDays[Math.min(now.getDate(), monthDays.length) - 1];
+  const todayRead = progress.has(today.dayNumber);
 
-  const monthAbbrev = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-
-  const monthPlan = readingPlan.filter(d => {
-    const m = d.date.split("-")[1];
-    return monthAbbrev.indexOf(m) === currentMonth;
-  });
-
-  const filteredPlan = showMissedOnly
+  const rows = showMissedOnly
     ? readingPlan.filter(d => missedDays.includes(d.dayNumber))
-    : monthPlan;
+    : planByMonth[currentMonth];
 
-  // Show pending state
+  const readInMonth = planByMonth[currentMonth].filter(d => progress.has(d.dayNumber)).length;
+  const half = Math.ceil(rows.length / 2);
+  const pages = [rows.slice(0, half), rows.slice(half)];
+
+  // Bumping the key replays the page-turn
+  const [turn, setTurn] = useState({ key: 0, back: false });
+  const openMonth = (m: number) => {
+    if (m !== currentMonth || showMissedOnly) {
+      setTurn(t => ({ key: t.key + 1, back: m < currentMonth }));
+    }
+    setShowMissedOnly(false);
+    setCurrentMonth(m);
+  };
+
+  const toggle = (day: number, read: boolean) =>
+    read ? markComplete(day) : markIncomplete(day);
+
+  const canTick = isApproved && !isLoading;
+
   if (isPending) {
     return (
-      <div className="min-h-screen gradient-bg flex items-center justify-center p-4">
-        <div className="gradient-orb gradient-orb-1" />
-        <div className="gradient-orb gradient-orb-2" />
-        <Card className="max-w-md w-full p-8 text-center glass animate-fade-in">
-          <div className="w-16 h-16 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8 text-yellow-500" />
-          </div>
-          <h2 className="text-xl font-semibold mb-2">Account Pending Approval</h2>
-          <p className="text-muted-foreground mb-6">
-            Your account is awaiting admin approval. You'll be able to access the Bible tracker once approved.
-          </p>
-          <Button variant="outline" onClick={signOut}>
-            <LogOut className="w-4 h-4 mr-2" /> Sign Out
-          </Button>
-        </Card>
-      </div>
+      <Notice title="You're almost in" onSignOut={signOut}>
+        A church admin needs to approve your account. Once they do, refresh this
+        page and your reading plan will be here.
+      </Notice>
     );
   }
 
+  if (profile?.approval_status === "rejected") {
+    return (
+      <Notice title="This account isn't approved" onSignOut={signOut}>
+        A church admin has turned down this account. If you think that's a mistake, speak to
+        them and ask them to approve you.
+      </Notice>
+    );
+  }
+
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
+
   return (
-    <div className="min-h-screen gradient-bg">
-      <div className="gradient-orb gradient-orb-1" />
-      <div className="gradient-orb gradient-orb-2" />
-      <div className="gradient-orb gradient-orb-3" />
-      
-      {/* HEADER */}
-      <header className="sticky top-0 z-50 glass border-b border-border/50">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
-              <img
-              src="/bethesda-church-logo.png"
-              alt="Bethesda Church Logo"
-              className="w-8 h-8 object-contain"
-              />
+    <div className="min-h-screen overflow-x-clip pb-20">
+      <header className="dawn relative overflow-hidden">
+        <OpenBible
+          complete={completedCount / 365}
+          className="absolute -bottom-10 -right-20 w-[27rem] sm:-right-10 sm:w-[36rem] lg:bottom-0 lg:right-[max(0rem,calc(50vw-42rem))] lg:w-[47rem]"
+        />
+        <div className="relative mx-auto flex min-h-[46rem] max-w-7xl flex-col px-5 sm:min-h-[44rem] sm:px-8">
+          <div className="flex items-center justify-between gap-3 py-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <img src="/bethesda-logo-192.png" alt="" width={48} height={48} className="h-12 w-12" />
+              <p className="text-lg font-semibold leading-tight">Bethesda Bible Tracker</p>
             </div>
-            <div>
-              <h1 className="text-lg font-medium">
-                Bethesda <span className="italic gradient-text">Bible Tracker</span>
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                Welcome, {profile?.full_name}
-              </p>
+            <div className="flex shrink-0 gap-1">
+              {isAdmin && (
+                <Button variant="ghost" size="sm" className="text-base text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("/admin")}>
+                  <Shield /> Admin
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" aria-label="Sign out" className="text-white hover:bg-white/15 hover:text-white" onClick={signOut}>
+                <LogOut />
+              </Button>
             </div>
           </div>
 
-          <div className="flex gap-2">
-            {isAdmin && (
-              <Button variant="outline" size="sm" onClick={() => navigate("/admin")}>
-                <Shield size={16} className="mr-2" /> Admin
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={signOut}>
-              <LogOut size={18} />
+          <section aria-labelledby="today" className="pt-8 sm:pt-16">
+            <p className="text-xl font-medium">
+              {greeting(now.getHours())}
+              {firstName ? `, ${firstName}` : ""}. Today we read
+            </p>
+            <h1 id="today" className="display mt-6 max-w-[9ch] text-[clamp(4.5rem,13vw,10.5rem)] uppercase">
+              {range(today.english)}
+            </h1>
+            <p lang="te" className="text-2xl font-semibold leading-normal sm:text-3xl">
+              {range(today.telugu)}
+            </p>
+            <Button
+              size="lg"
+              aria-pressed={todayRead}
+              disabled={!canTick}
+              onClick={() => toggle(today.dayNumber, !todayRead)}
+              className={cn(
+                "mt-7 h-14 px-8 text-lg font-semibold disabled:opacity-80",
+                todayRead ? "bg-white text-[#0a103a] hover:bg-white/90" : "bg-[#0a103a] text-white hover:bg-black",
+              )}
+            >
+              {todayRead ? <><Check /> Read today</> : "Mark as read"}
             </Button>
-          </div>
+          </section>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-5 relative z-10">
-        {/* PROGRESS + MISSED */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
-          <Card className="col-span-2 p-4 glass border-border/50">
-            <p className="text-sm text-muted-foreground">
-              {completedCount} of 365 days completed
-            </p>
-            <div className="h-3 bg-secondary rounded-full mt-2 overflow-hidden">
+      <main className="mx-auto max-w-6xl px-3 sm:px-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 px-2 pb-8 pt-12 sm:px-0 sm:pt-16">
+          <p className="display text-5xl sm:text-6xl">
+            {completedCount} of 365 days read
+          </p>
+          {missedDays.length > 0 && (
+            <Button
+              variant="outline"
+              className="h-11 border-ribbon bg-transparent px-5 text-base font-semibold text-ribbon hover:bg-ribbon hover:text-white"
+              onClick={() => {
+                setTurn(t => ({ key: t.key + 1, back: !showMissedOnly }));
+                setShowMissedOnly(v => !v);
+              }}
+            >
+              {showMissedOnly
+                ? `Back to ${MONTHS[currentMonth]}`
+                : `Catch up on ${missedDays.length} ${missedDays.length === 1 ? "day" : "days"}`}
+            </Button>
+          )}
+        </div>
+
+        {/* Thumb index: one tab per month, filled as its days are read */}
+        <nav aria-label="Months" className="grid grid-cols-6 gap-1 px-2 sm:grid-cols-12">
+          {planByMonth.map((days, m) => {
+            const read = days.filter(d => progress.has(d.dayNumber)).length;
+            const active = !showMissedOnly && m === currentMonth;
+            return (
+              <button
+                key={m}
+                type="button"
+                aria-current={active ? "true" : undefined}
+                aria-label={`${MONTHS[m]}, ${read} of ${days.length} days read`}
+                onClick={() => openMonth(m)}
+                className={cn(
+                  "relative h-12 overflow-hidden rounded-t-lg pt-[0.2em] text-base font-semibold focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active ? "bg-[#10173a] text-white" : "bg-secondary hover:bg-accent",
+                )}
+              >
+                {MONTHS[m].slice(0, 3)}
+                <span
+                  aria-hidden
+                  className={cn("absolute bottom-0 left-0 h-1.5 transition-[width] duration-300", active ? "bg-white" : "bg-primary")}
+                  style={{ width: `${(read / days.length) * 100}%` }}
+                />
+              </button>
+            );
+          })}
+        </nav>
+
+        <section aria-label="Reading plan" className="book pt-2">
+          <div aria-hidden className="ribbon absolute -bottom-9 left-1/2 z-10 hidden h-14 -translate-x-1/2 md:block" />
+          <div className="grid md:grid-cols-2">
+            {pages.map((page, side) => (
               <div
-                className="h-full bg-gradient-to-r from-primary to-primary-glow transition-all duration-500"
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
-            <p className="text-xs text-right mt-1 text-muted-foreground">
-              {progressPercentage.toFixed(1)}%
-            </p>
-          </Card>
+                key={side}
+                className={cn("leaf px-4 sm:px-8 md:min-h-[40rem] md:pt-7", side === 0 ? "leaf-left pt-6 md:pr-12" : "leaf-right pb-6 md:pl-12")}
+              >
+                <div className={cn("items-baseline justify-between gap-4 border-b-2 border-foreground pb-2", side === 0 ? "flex" : "hidden md:flex")}>
+                  {side === 0 ? (
+                    <h2 className="text-3xl">{showMissedOnly ? "Days to catch up on" : MONTHS[currentMonth]}</h2>
+                  ) : (
+                    <p className="ml-auto font-serif text-lg leading-9">
+                      {showMissedOnly ? `${rows.length} left` : `${readInMonth} of ${rows.length} read`}
+                    </p>
+                  )}
+                </div>
 
-          <Card
-            className={`p-4 cursor-pointer border-yellow-500/40 glass transition-all duration-300 ${
-              missedDays.length > 0 ? "hover:bg-yellow-500/10 hover:border-yellow-500/60" : "opacity-50"
-            }`}
-            onClick={() => missedDays.length && setShowMissedOnly(true)}
-          >
-            <div className="flex items-center gap-2 text-yellow-500 text-sm font-medium">
-              <AlertCircle size={16} /> Missed
-            </div>
-            <p className="text-2xl font-semibold text-center mt-1">
-              {missedDays.length}
-            </p>
-          </Card>
-        </div>
+                {side === 0 && rows.length === 0 && (
+                  <p className="py-8 font-serif text-xl">You're all caught up.</p>
+                )}
 
-        {/* MONTH NAV */}
-        <div className="flex justify-between items-center mb-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setShowMissedOnly(false);
-              setCurrentMonth(m => (m === 0 ? 11 : m - 1));
-            }}
-          >
-            <ChevronLeft size={16} /> Prev
-          </Button>
+                <ul>
+                  {page.map(day => {
+                    const read = progress.has(day.dayNumber);
+                    const isToday = day.dayNumber === today.dayNumber;
+                    const id = `day-${day.dayNumber}`;
+                    const [dd, mon] = day.date.split("-");
 
-          <h2 className="text-lg font-semibold">
-            {showMissedOnly ? "Missed Readings" : months[currentMonth]}
-          </h2>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setShowMissedOnly(false);
-              setCurrentMonth(m => (m === 11 ? 0 : m + 1));
-            }}
-          >
-            Next <ChevronRight size={16} />
-          </Button>
-        </div>
-
-        {/* DAILY PLAN */}
-        <Card className="glass border-border/50">
-          <CardHeader>
-            <CardTitle>Daily Reading Plan</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              Click checkbox to mark complete / undo
-            </p>
-          </CardHeader>
-
-          <CardContent>
-            <ScrollArea className="h-[60vh] pr-3">
-              <div className="space-y-2">
-                {filteredPlan.map(day => {
-                  const completed = progress.has(day.dayNumber);
-
-                  return (
-                    <div
-                      key={day.dayNumber}
-                      className={`flex gap-3 p-3 rounded-lg border transition-all duration-300 ${
-                        completed
-                          ? "bg-green-500/10 border-green-500/30"
-                          : "bg-secondary/30 border-border/50 hover:bg-secondary/50"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={completed}
-                        disabled={isLoading}
-                        onCheckedChange={(checked) =>
-                          checked
-                            ? markComplete(day.dayNumber)
-                            : markIncomplete(day.dayNumber)
-                        }
-                        className="mt-1"
-                      />
-
-                      <div className="flex-1 space-y-1.5">
-                        <div className={`text-sm font-semibold ${completed && "line-through text-muted-foreground"}`}>
-                          <span className="text-primary">Day {day.dayNumber}</span>
-                          <span className="text-muted-foreground ml-2">
-                            ({day.date})
+                    return (
+                      <li key={day.dayNumber}>
+                        <label
+                          htmlFor={id}
+                          className={cn(
+                            "grid grid-cols-[3.25rem_minmax(0,1fr)_1.5rem] items-center gap-x-3 py-2.5",
+                            canTick && "cursor-pointer",
+                          )}
+                        >
+                          {/* The date is set like a chapter number */}
+                          <span className={cn("font-serif text-[2.6rem] font-bold leading-none tabular-nums", isToday && "text-ribbon", read && !isToday && "text-muted-foreground")}>
+                            {Number(dd)}
+                            <span className="sr-only"> {mon}</span>
                           </span>
-                        </div>
-                        <p className="text-[15px] font-medium">{day.english}</p>
-                        <p className="text-[14px] text-muted-foreground">{day.telugu}</p>
-                      </div>
-
-                      {completed && <Check className="text-green-500 mt-1" size={18} />}
-                    </div>
-                  );
-                })}
+                          <span className={cn("min-w-0", read && "text-muted-foreground")}>
+                            <span className="block font-serif text-xl leading-tight">
+                              {range(day.english)}
+                              {showMissedOnly && <span className="text-base text-muted-foreground"> ({mon})</span>}
+                              {isToday && <span className="text-base font-bold text-ribbon"> today</span>}
+                            </span>
+                            <span lang="te" className="block text-base leading-snug text-muted-foreground">
+                              {range(day.telugu)}
+                            </span>
+                          </span>
+                          <Checkbox
+                            id={id}
+                            checked={read}
+                            disabled={!canTick}
+                            onCheckedChange={c => toggle(day.dayNumber, c === true)}
+                          />
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            </ScrollArea>
-          </CardContent>
-        </Card>
+            ))}
+          </div>
+          {turn.key > 0 && (
+            <div key={turn.key} aria-hidden className={cn("turning leaf", turn.back ? "back leaf-left" : "leaf-right")} />
+          )}
+        </section>
       </main>
     </div>
   );

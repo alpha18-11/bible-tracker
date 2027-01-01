@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import AuthShell from '@/components/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -43,7 +44,7 @@ export default function ForgotPassword() {
         });
       } else {
         toast({
-          title: 'Error',
+          title: 'Something went wrong',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -54,41 +55,32 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen gradient-bg relative flex items-center justify-center p-4 overflow-hidden">
-      {/* Background orbs */}
-      <div className="gradient-orb gradient-orb-1" />
-      <div className="gradient-orb gradient-orb-2" />
-      <div className="gradient-orb gradient-orb-3" />
-      
-      <div className="w-full max-w-sm relative z-10 animate-fade-in">
+    <AuthShell>
         {/* Back Link */}
         <Link 
           to="/auth" 
           className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Back to Sign In
+          Back to sign in
         </Link>
 
         {!isEmailSent ? (
           <>
             {/* Header */}
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-6 animate-float">
-                <Mail className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-2xl font-semibold text-foreground mb-2">
-                Forgot Password?
+            <div className="mb-8">
+              <h1 className="text-3xl mb-2">
+                Reset your password
               </h1>
               <p className="text-muted-foreground text-sm">
-                No worries! Enter your email and we'll send you reset instructions.
+                Enter your email and we'll send you a link to choose a new one.
               </p>
             </div>
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-foreground/80">
+                <Label htmlFor="email" className="text-foreground">
                   Email Address
                 </Label>
                 <Input
@@ -98,14 +90,14 @@ export default function ForgotPassword() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="bg-secondary/30 backdrop-blur-sm border-border/50 focus:border-primary h-12"
+                  className="h-12 bg-card text-base"
                   autoFocus
                 />
               </div>
               
               <Button
                 type="submit"
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-12 glow-primary transition-all duration-300"
+                className="w-full h-12 text-base font-semibold"
                 disabled={isLoading || !email.trim()}
               >
                 {isLoading ? (
@@ -114,19 +106,16 @@ export default function ForgotPassword() {
                     Sending...
                   </>
                 ) : (
-                  'Send Reset Link'
+                  'Send reset link'
                 )}
               </Button>
             </form>
           </>
         ) : (
           /* Success State */
-          <div className="text-center animate-scale-in">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-500/10 mb-6">
-              <CheckCircle className="w-10 h-10 text-green-500" />
-            </div>
-            <h1 className="text-2xl font-semibold text-foreground mb-3">
-              Check Your Email
+          <div className="">
+            <h1 className="text-3xl mb-3">
+              Check your email
             </h1>
             <p className="text-muted-foreground mb-6">
               We've sent a password reset link to
@@ -144,20 +133,19 @@ export default function ForgotPassword() {
             </p>
             <Link to="/auth">
               <Button variant="outline" className="w-full h-12 border-border/50">
-                Return to Sign In
+                Back to sign in
               </Button>
             </Link>
           </div>
         )}
 
         {/* Footer */}
-        <p className="text-xs text-muted-foreground text-center mt-8">
+        <p className="text-xs text-muted-foreground mt-8">
           Remember your password?{' '}
           <Link to="/auth" className="text-primary hover:underline">
             Sign in
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

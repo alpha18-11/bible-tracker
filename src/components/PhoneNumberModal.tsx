@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Phone, AlertTriangle } from 'lucide-react';
+import { Loader2, Phone } from 'lucide-react';
 import { z } from 'zod';
 
 const phoneSchema = z.string()
@@ -69,17 +69,13 @@ export default function PhoneNumberModal({ open, onOpenChange }: PhoneNumberModa
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md glass border-primary/20">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader className="space-y-3">
-          <div className="mx-auto w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-            <AlertTriangle className="w-7 h-7 text-primary" />
-          </div>
-          <DialogTitle className="text-center text-xl">
-            Phone Number Required
+          <DialogTitle className=" text-xl">
+            Add your phone number
           </DialogTitle>
-          <DialogDescription className="text-center text-muted-foreground">
-            Hi {profile?.full_name}, we need your phone number to keep you updated. 
-            Please add it to continue using the app.
+          <DialogDescription className=" text-muted-foreground">
+            Hi {profile?.full_name}, the church uses this to reach you about the reading plan.
           </DialogDescription>
         </DialogHeader>
         
@@ -92,18 +88,18 @@ export default function PhoneNumberModal({ open, onOpenChange }: PhoneNumberModa
             <Input
               id="phone"
               type="tel"
-              placeholder="+1 234 567 8900"
+              placeholder="+91 98765 43210"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
-              className="bg-secondary/50 border-border/50 focus:border-primary h-12 text-center text-lg tracking-wide"
+              className="h-12 bg-card text-base"
               autoFocus
             />
           </div>
           
           <Button
             type="submit"
-            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-12 glow-primary"
+            className="h-12 w-full text-base font-semibold"
             disabled={isLoading || !phone.trim()}
           >
             {isLoading ? (
@@ -112,12 +108,12 @@ export default function PhoneNumberModal({ open, onOpenChange }: PhoneNumberModa
                 Saving...
               </>
             ) : (
-              'Save Phone Number'
+              'Save phone number'
             )}
           </Button>
           
-          <p className="text-xs text-muted-foreground text-center">
-            Your phone number will be kept private and secure.
+          <p className="text-xs text-muted-foreground ">
+            Only church admins can see your number.
           </p>
         </form>
       </DialogContent>

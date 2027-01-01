@@ -4,9 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, ArrowLeft, Download, Phone } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
@@ -145,7 +142,7 @@ export default function Admin() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center gradient-bg">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -154,99 +151,95 @@ export default function Admin() {
   const pending = profiles.filter(p => p.approval_status === "pending");
 
   return (
-    <div className="min-h-screen gradient-bg px-4 py-6">
-      <div className="relative z-10">
-        <header className="flex justify-between mb-6">
-          <Button variant="ghost" onClick={() => navigate("/")}>
-            <ArrowLeft className="mr-2" /> Back
+    <div className="min-h-screen pb-16">
+      <header className="dawn">
+        <div className="mx-auto max-w-4xl px-5 pb-10 pt-4 sm:px-8">
+          <Button variant="ghost" size="sm" className="-ml-3 text-base text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("/")}>
+            <ArrowLeft /> My reading
           </Button>
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+            <h1 className="display text-6xl uppercase sm:text-8xl">Church readers</h1>
+            <Button className="bg-[#0a103a] text-base text-white hover:bg-black" onClick={exportData}>
+              <Download /> Download progress
+            </Button>
+          </div>
+        </div>
+      </header>
 
-          <Button onClick={exportData}>
-            <Download className="mr-2" /> Export
-          </Button>
-        </header>
-
-        <h1 className="text-2xl font-semibold mb-6">Admin Panel</h1>
-
+      <main className="mx-auto max-w-4xl px-5 pt-8 sm:px-8">
         <Tabs defaultValue="pending">
-          <TabsList className="grid grid-cols-3 mb-4">
-            <TabsTrigger value="pending">
-              Pending ({pending.length})
-            </TabsTrigger>
-            <TabsTrigger value="progress">Progress</TabsTrigger>
-            <TabsTrigger value="all">All Users</TabsTrigger>
+          <TabsList className="mb-4 grid h-12 grid-cols-3">
+            <TabsTrigger value="pending" className="h-10 text-base">Waiting ({pending.length})</TabsTrigger>
+            <TabsTrigger value="progress" className="h-10 text-base">Progress</TabsTrigger>
+            <TabsTrigger value="all" className="h-10 text-base">Everyone</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="progress">
-            <ScrollArea className="h-[75vh] pr-4">
-              {progress.map(u => (
-                <Card key={u.user_id} className="p-4 mb-3">
-                  <div className="flex justify-between">
-                    <div>
-                      <p className="font-semibold">{u.full_name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {u.email}
-                      </p>
-                    </div>
-                    <Badge>
-                      {u.completed} / 365 ({u.percent}%)
-                    </Badge>
-                  </div>
-                </Card>
-              ))}
-            </ScrollArea>
-          </TabsContent>
-
           <TabsContent value="pending">
-            <ScrollArea className="h-[75vh] pr-4">
+            {pending.length === 0 && (
+              <p className="py-8 text-lg text-muted-foreground">
+                Nobody is waiting. New sign-ups will appear here for you to approve.
+              </p>
+            )}
+            <ul>
               {pending.map(u => (
-                <Card key={u.user_id} className="mb-3 p-4 flex justify-between">
-                  <div>
-                    <p className="font-semibold">{u.full_name}</p>
-                    <p className="text-sm text-muted-foreground">{u.email}</p>
+                <li key={u.user_id} className="flex flex-wrap items-center justify-between gap-4 border-b py-5">
+                  <div className="min-w-0">
+                    <p className="font-serif text-xl font-bold">{u.full_name}</p>
+                    <p className="break-words text-muted-foreground">{u.email}</p>
                     {u.phone && (
-                      <p className="text-xs flex items-center gap-1">
-                        <Phone className="w-3 h-3" /> {u.phone}
+                      <p className="flex items-center gap-1.5 text-muted-foreground">
+                        <Phone className="h-4 w-4" /> {u.phone}
                       </p>
                     )}
                   </div>
-
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => updateApproval(u.user_id, "approved")}
-                      className="bg-green-600"
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => updateApproval(u.user_id, "rejected")}
-                    >
-                      Reject
-                    </Button>
+                    <Button className="text-base" onClick={() => updateApproval(u.user_id, "approved")}>Approve</Button>
+                    <Button variant="outline" className="text-base text-destructive" onClick={() => updateApproval(u.user_id, "rejected")}>Reject</Button>
                   </div>
-                </Card>
+                </li>
               ))}
-            </ScrollArea>
+            </ul>
+          </TabsContent>
+
+          <TabsContent value="progress">
+            {progress.length === 0 && (
+              <p className="py-8 text-lg text-muted-foreground">
+                Progress appears here once you've approved someone.
+              </p>
+            )}
+            <ul>
+              {progress.map(u => (
+                <li key={u.user_id} className="border-b py-5">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <p className="min-w-0 font-serif text-xl font-bold">{u.full_name}</p>
+                    <p className="shrink-0 tabular-nums">{u.completed} of 365 days</p>
+                  </div>
+                  <p className="break-words text-muted-foreground">{u.email}</p>
+                  <div aria-hidden className="mt-3 h-1.5 bg-secondary">
+                    <div className="h-full bg-primary" style={{ width: `${u.percent}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
           </TabsContent>
 
           <TabsContent value="all">
-            <ScrollArea className="h-[75vh] pr-4">
+            <ul>
               {profiles.map(u => (
-                <Card key={u.user_id} className="p-4 mb-3 flex justify-between">
-                  <div>
-                    <p>{u.full_name}</p>
-                    <p className="text-sm text-muted-foreground">{u.email}</p>
+                <li key={u.user_id} className="flex items-center justify-between gap-4 border-b py-5">
+                  <div className="min-w-0">
+                    <p className="font-serif text-xl font-bold">{u.full_name}</p>
+                    <p className="break-words text-muted-foreground">{u.email}</p>
                   </div>
-                  <Badge>{u.approval_status}</Badge>
-                </Card>
+                  <p className={u.approval_status === "approved" ? "text-muted-foreground" : "font-semibold text-ribbon"}>
+                    {{ approved: "Approved", pending: "Waiting", rejected: "Rejected" }[u.approval_status]}
+                  </p>
+                </li>
               ))}
-            </ScrollArea>
+            </ul>
           </TabsContent>
         </Tabs>
-      </div>
+      </main>
     </div>
   );
 }
