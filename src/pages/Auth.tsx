@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Phone } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 
 const signUpSchema = z.object({
@@ -16,7 +16,7 @@ const signUpSchema = z.object({
   phone: z.string()
     .min(10, 'Phone number must be at least 10 digits')
     .max(20, 'Phone number is too long')
-    .regex(/^[\d\s\+\-\(\)]+$/, 'Please enter a valid phone number'),
+    .regex(/^[\d\s+\-()]+$/, 'Please enter a valid phone number'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -175,11 +175,11 @@ export default function Auth() {
           <TabsContent value="signin">
             <form onSubmit={handleSignIn} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="signin-email" className="text-foreground">Email</Label>
+                <Label htmlFor="signin-email" >Email</Label>
                 <Input
                   id="signin-email"
+                  autoComplete="email"
                   type="email"
-                  placeholder="your@email.com"
                   value={signInData.email}
                   onChange={(e) => setSignInData({ ...signInData, email: e.target.value })}
                   required
@@ -189,19 +189,19 @@ export default function Auth() {
               
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="signin-password" className="text-foreground">Password</Label>
+                  <Label htmlFor="signin-password" >Password</Label>
                   <Link 
                     to="/forgot-password" 
-                    className="text-sm text-primary hover:text-primary/80 hover:underline transition-colors"
+                    className="text-sm font-medium text-primary underline underline-offset-4"
                   >
                     Forgot password?
                   </Link>
                 </div>
                 <Input
                   id="signin-password"
+                  autoComplete="current-password"
                   type="password"
-                  placeholder="••••••••"
-                  value={signInData.password}
+                                    value={signInData.password}
                   onChange={(e) => setSignInData({ ...signInData, password: e.target.value })}
                   required
                   className="h-12 bg-card text-base"
@@ -225,11 +225,11 @@ export default function Auth() {
           <TabsContent value="signup">
             <form onSubmit={handleSignUp} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="signup-name" className="text-foreground">Full name</Label>
+                <Label htmlFor="signup-name" >Full name</Label>
                 <Input
                   id="signup-name"
+                  autoComplete="name"
                   type="text"
-                  placeholder="Your name"
                   value={signUpData.fullName}
                   onChange={(e) => setSignUpData({ ...signUpData, fullName: e.target.value })}
                   required
@@ -238,11 +238,11 @@ export default function Auth() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="signup-email" className="text-foreground">Email</Label>
+                <Label htmlFor="signup-email" >Email</Label>
                 <Input
                   id="signup-email"
+                  autoComplete="email"
                   type="email"
-                  placeholder="your@email.com"
                   value={signUpData.email}
                   onChange={(e) => setSignUpData({ ...signUpData, email: e.target.value })}
                   required
@@ -251,13 +251,10 @@ export default function Auth() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="signup-phone" className="text-foreground flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
-                  Phone number
-                  <span className="text-destructive">*</span>
-                </Label>
+                <Label htmlFor="signup-phone">Phone number</Label>
                 <Input
                   id="signup-phone"
+                  autoComplete="tel"
                   type="tel"
                   placeholder="+91 98765 43210"
                   value={signUpData.phone}
@@ -271,12 +268,12 @@ export default function Auth() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="signup-password" className="text-foreground">Password</Label>
+                <Label htmlFor="signup-password">Password (at least 6 characters)</Label>
                 <Input
                   id="signup-password"
+                  autoComplete="new-password"
                   type="password"
-                  placeholder="••••••••"
-                  value={signUpData.password}
+                                    value={signUpData.password}
                   onChange={(e) => setSignUpData({ ...signUpData, password: e.target.value })}
                   required
                   className="h-12 bg-card text-base"
@@ -284,12 +281,12 @@ export default function Auth() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="signup-confirm" className="text-foreground">Confirm password</Label>
+                <Label htmlFor="signup-confirm" >Confirm password</Label>
                 <Input
                   id="signup-confirm"
+                  autoComplete="new-password"
                   type="password"
-                  placeholder="••••••••"
-                  value={signUpData.confirmPassword}
+                                    value={signUpData.confirmPassword}
                   onChange={(e) => setSignUpData({ ...signUpData, confirmPassword: e.target.value })}
                   required
                   className="h-12 bg-card text-base"

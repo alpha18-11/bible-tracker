@@ -5,12 +5,10 @@ import OpenBible from "@/components/OpenBible";
 /** Sign-in screens: the open Bible on one side, the form on the other. */
 export default function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <div className="dawn relative h-[22rem] overflow-hidden px-6 py-6 sm:h-[26rem] lg:h-auto lg:p-10">
-        <div className="relative z-10">
-          <Brand />
-        </div>
-        <h1 className="display relative z-10 mt-7 text-[3.75rem] uppercase sm:text-8xl lg:mt-14 lg:text-[clamp(5.5rem,8.6vw,9rem)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-2">
+      <header className="masthead relative h-64 overflow-hidden px-5 py-5 sm:h-80 sm:px-8 lg:h-auto lg:p-12">
+        <Brand />
+        <h1 className="display relative z-10 mt-6 text-[3.25rem] uppercase sm:text-7xl lg:mt-16 lg:text-[clamp(5rem,7.6vw,7.5rem)]">
           Read the
           <br />
           Bible in
@@ -18,11 +16,11 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
           one year
         </h1>
         <OpenBible
-          complete={0.6}
-          className="absolute -bottom-16 -right-16 w-[21rem] sm:w-[30rem] lg:-bottom-6 lg:-right-10 lg:w-[88%]"
+          complete={0.75}
+          className="absolute -bottom-10 -right-12 w-[17rem] sm:w-[25rem] lg:-bottom-4 lg:-right-8 lg:w-[80%]"
         />
-      </div>
-      <main className="flex justify-center px-6 py-10 lg:items-center lg:py-14">
+      </header>
+      <main className="flex justify-center px-5 py-10 sm:px-8 lg:items-center lg:py-14">
         <div className="w-full max-w-sm">{children}</div>
       </main>
     </div>

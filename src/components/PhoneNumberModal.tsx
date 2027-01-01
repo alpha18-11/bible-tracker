@@ -17,7 +17,7 @@ import { z } from 'zod';
 const phoneSchema = z.string()
   .min(10, 'Phone number must be at least 10 digits')
   .max(20, 'Phone number is too long')
-  .regex(/^[\d\s\+\-\(\)]+$/, 'Please enter a valid phone number');
+  .regex(/^[\d\s+\-()]+$/, 'Please enter a valid phone number');
 
 interface PhoneNumberModalProps {
   open: boolean;

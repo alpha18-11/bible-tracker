@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
 const PAD = { left: 130, bottom: 70, top: 10, right: 10 };
-const INK = [10, 16, 58];
-const LIGHT = [255, 226, 194];
+const INK = [13, 27, 62];
+const LIGHT = [220, 232, 255];
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -33,6 +33,8 @@ export default function OpenBible({ complete = 0, className }: { complete?: numb
       const { width: w, height: h, data } = src;
       const W = canvas.width;
       const out = ctx.createImageData(W, canvas.height);
+      // A regular dot pattern turns blotchy when the picture is scaled down, so use noise there
+      const small = canvas.clientWidth * window.devicePixelRatio < W * 0.95;
       const reach = 0.36 - amount * 0.41;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
@@ -48,7 +50,7 @@ export default function OpenBible({ complete = 0, className }: { complete?: numb
             py += Math.round(loose * 110 * (hash(x, y + 5) - 0.25));
           }
           if (px < 0 || py < 0 || px >= W || py >= canvas.height) continue;
-          const lit = data[i] / 255 > (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+          const lit = data[i] / 255 > (small ? 0.15 + hash(x + 3, y + 7) * 0.7 : (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16);
           const c = lit ? LIGHT : INK;
           const o = (py * W + px) * 4;
           out.data[o] = c[0];

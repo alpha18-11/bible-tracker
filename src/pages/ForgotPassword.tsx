@@ -85,8 +85,8 @@ export default function ForgotPassword() {
                 </Label>
                 <Input
                   id="email"
+                  autoComplete="email"
                   type="email"
-                  placeholder="your@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -138,14 +138,6 @@ export default function ForgotPassword() {
             </Link>
           </div>
         )}
-
-        {/* Footer */}
-        <p className="text-xs text-muted-foreground mt-8">
-          Remember your password?{' '}
-          <Link to="/auth" className="text-primary hover:underline">
-            Sign in
-          </Link>
-        </p>
     </AuthShell>
   );
 }

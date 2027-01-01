@@ -3,30 +3,30 @@
 @tailwind utilities;
 
 :root {
-  /* Sunrise paper, blue sky, red-letter ink */
-  --background: 25 72% 84%;
-  --foreground: 228 40% 12%;
-  --card: 31 92% 91%;
-  --card-foreground: 228 40% 12%;
-  --popover: 31 92% 91%;
-  --popover-foreground: 214 32% 15%;
-  --primary: 226 78% 44%;
-  --primary-foreground: 32 100% 92%;
-  --secondary: 20 56% 77%;
-  --secondary-foreground: 214 32% 15%;
-  --muted: 20 56% 77%;
-  --muted-foreground: 228 28% 30%;
-  --accent: 24 62% 78%;
-  --accent-foreground: 212 50% 20%;
-  --destructive: 356 76% 38%;
+  /* Church blue from the logo, red from its cross */
+  --background: 216 50% 88%;
+  --foreground: 224 64% 14%;
+  --card: 217 62% 94%;
+  --card-foreground: 224 64% 14%;
+  --popover: 217 62% 94%;
+  --popover-foreground: 224 64% 14%;
+  --primary: 224 77% 38%;
+  --primary-foreground: 216 80% 95%;
+  --secondary: 216 42% 81%;
+  --secondary-foreground: 224 64% 14%;
+  --muted: 216 42% 81%;
+  --muted-foreground: 222 32% 33%;
+  --accent: 216 52% 78%;
+  --accent-foreground: 224 64% 14%;
+  --destructive: 356 72% 40%;
   --destructive-foreground: 0 0% 100%;
-  --border: 20 30% 74%;
-  --input: 14 32% 48%;
-  --ring: 226 78% 44%;
+  --border: 216 34% 74%;
+  --input: 218 24% 48%;
+  --ring: 224 77% 38%;
   --success: 226 78% 44%;
   --success-foreground: 0 0% 100%;
-  --ribbon: 356 76% 38%;
-  --radius: 0.25rem;
+  --ribbon: 356 72% 40%;
+  --radius: 0.375rem;
 
   --grain-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .16 0 0 0 0 .2 0 0 0 -1.1 .72'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.2'/%3E%3C/svg%3E");
   --grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 .25 0 0 0 3 -1.5'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23g)' opacity='.3'/%3E%3Crect width='300' height='300' filter='url(%23d)' opacity='.3'/%3E%3C/svg%3E");
@@ -49,21 +49,17 @@
   h1,
   h2,
   h3 {
-    @apply font-serif font-bold;
+    @apply font-bold;
     text-wrap: balance;
   }
 }
 
 @layer components {
-  /* First light: grain over a blue sky, sunrise low on the right */
-  .dawn {
-    background-color: #1a45d6;
-    background-image:
-      var(--grain-light),
-      radial-gradient(60% 55% at 88% 108%, #ffd9a8 0%, #f2a59c 28%, transparent 72%),
-      radial-gradient(75% 90% at 72% 88%, #6f8dff 0%, transparent 70%),
-      linear-gradient(155deg, #1638c4, #1f4fe6);
-    color: #ffe2c2;
+  /* Printed blue: one flat ink with visible grain */
+  .masthead {
+    background-color: #1746b0;
+    background-image: var(--grain-light);
+    color: #dce8ff;
   }
 
   .display {
@@ -74,21 +70,12 @@
     letter-spacing: -0.015em;
   }
 
-  .ribbon {
-    width: 1.5rem;
-    background-color: hsl(var(--ribbon));
-    background-image: var(--grain-light);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.7rem), 0 100%);
-  }
-
   /* The open book */
   .book {
     position: relative;
     perspective: 2200px;
-    border-radius: 0 0 0.5rem 0.5rem;
-    background: #10173a;
-    padding: 0 0.3rem 0.4rem;
-    box-shadow: 0 30px 50px -30px rgb(16 23 58 / 0.55);
+    border: 1px solid hsl(var(--foreground) / 0.55);
+    background: hsl(var(--card));
   }
 
   .leaf {
@@ -98,19 +85,19 @@
 
   @media (min-width: 768px) {
     .leaf-left {
-      background-image: linear-gradient(to left, rgb(16 23 58 / 0.24), rgb(16 23 58 / 0.05) 9%, transparent 22%), var(--grain-paper);
+      background-image: linear-gradient(to left, rgb(13 27 62 / 0.16), rgb(13 27 62 / 0.03) 6%, transparent 14%), var(--grain-paper);
     }
     .leaf-right {
-      background-image: linear-gradient(to right, rgb(16 23 58 / 0.24), rgb(16 23 58 / 0.05) 9%, transparent 22%), var(--grain-paper);
+      background-image: linear-gradient(to right, rgb(13 27 62 / 0.16), rgb(13 27 62 / 0.03) 6%, transparent 14%), var(--grain-paper);
     }
   }
 
   .turning {
     position: absolute;
-    inset: 0 0.3rem 0.4rem;
+    inset: 0;
     pointer-events: none;
     transform-origin: left center;
-    animation: turn-next 620ms cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
+    animation: turn-next 420ms cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
   }
   .turning.back {
     transform-origin: right center;
@@ -121,7 +108,7 @@
       left: 50%;
     }
     .turning.back {
-      left: 0.3rem;
+      left: 0;
       right: 50%;
     }
   }

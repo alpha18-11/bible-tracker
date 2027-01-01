@@ -110,9 +110,9 @@ export default function ResetPassword() {
                 <div className="relative">
                   <Input
                     id="password"
+                    autoComplete="new-password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={formData.password}
+                                        value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     required
                     className="h-12 bg-card text-base pr-10"
@@ -120,6 +120,7 @@ export default function ResetPassword() {
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -135,15 +136,16 @@ export default function ResetPassword() {
                 <div className="relative">
                   <Input
                     id="confirmPassword"
+                    autoComplete="new-password"
                     type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={formData.confirmPassword}
+                                        value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                     required
                     className="h-12 bg-card text-base pr-10"
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >

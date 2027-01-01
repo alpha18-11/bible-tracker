@@ -16,84 +16,75 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
-          approval_status: Database["public"]["Enums"]["approval_status"]
-          created_at: string
+          approval_status: string
+          created_at: string | null
           email: string
           full_name: string
           id: string
+          is_admin: boolean | null
           phone: string | null
-          updated_at: string
+          updated_at: string | null
           user_id: string
         }
         Insert: {
-          approval_status?: Database["public"]["Enums"]["approval_status"]
-          created_at?: string
+          approval_status?: string
+          created_at?: string | null
           email: string
           full_name: string
           id?: string
+          is_admin?: boolean | null
           phone?: string | null
-          updated_at?: string
+          updated_at?: string | null
           user_id: string
         }
         Update: {
-          approval_status?: Database["public"]["Enums"]["approval_status"]
-          created_at?: string
+          approval_status?: string
+          created_at?: string | null
           email?: string
           full_name?: string
           id?: string
+          is_admin?: boolean | null
           phone?: string | null
-          updated_at?: string
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []
       }
       reading_progress: {
         Row: {
-          completed: boolean
-          completed_at: string | null
-          created_at: string
-          day_number: number
+          day: number
           id: string
-          updated_at: string
+          read_at: string | null
           user_id: string
         }
         Insert: {
-          completed?: boolean
-          completed_at?: string | null
-          created_at?: string
-          day_number: number
+          day: number
           id?: string
-          updated_at?: string
+          read_at?: string | null
           user_id: string
         }
         Update: {
-          completed?: boolean
-          completed_at?: string | null
-          created_at?: string
-          day_number?: number
+          day?: number
           id?: string
-          updated_at?: string
+          read_at?: string | null
           user_id?: string
         }
         Relationships: []
       }
       user_roles: {
         Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
+          id: number
+          role: string
           user_id: string
         }
         Insert: {
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
+          id?: number
+          role: string
           user_id: string
         }
         Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
+          id?: number
+          role?: string
           user_id?: string
         }
         Relationships: []
@@ -103,18 +94,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
+      admin_progress_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          completed: number
+          email: string
+          full_name: string
+          percent: number
+          user_id: string
+        }[]
       }
-      is_approved: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "user"
-      approval_status: "pending" | "approved" | "rejected"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -241,9 +233,6 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {
-      app_role: ["admin", "user"],
-      approval_status: ["pending", "approved", "rejected"],
-    },
+    Enums: {},
   },
 } as const

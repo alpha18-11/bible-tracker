@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import Brand from "@/components/Brand";
+import AppHeader from "@/components/AppHeader";
+import { Input } from "@/components/ui/input";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ArrowLeft, Download, Phone } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Loader2, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 interface Profile {
@@ -27,6 +28,16 @@ interface ProgressRow {
   percent: number;
 }
 
+type Filter = "all" | "pending" | "approved" | "rejected";
+
+const STATUS = { approved: "Approved", pending: "Waiting", rejected: "Not approved" } as const;
+
+/** Quote a CSV cell, and stop spreadsheets running it as a formula. */
+const csvCell = (value: string) => {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
 export default function Admin() {
   const navigate = useNavigate();
   const { isAdmin, isLoading: authLoading } = useAuth();
@@ -34,6 +45,8 @@ export default function Admin() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [progress, setProgress] = useState<ProgressRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (!authLoading && !isAdmin) navigate("/");
@@ -44,7 +57,6 @@ export default function Admin() {
   }, [isAdmin]);
 
   const loadAll = async () => {
-    setLoading(true);
     await Promise.all([loadProfiles(), loadProgress()]);
     setLoading(false);
   };
@@ -56,11 +68,11 @@ export default function Admin() {
       .order("created_at", { ascending: false });
 
     if (error) {
-      toast({ title: "Failed to load users", variant: "destructive" });
+      toast({ title: "Readers didn't load. Refresh to try again.", variant: "destructive" });
       return;
     }
 
-    setProfiles(data || []);
+    setProfiles((data ?? []) as Profile[]);
   };
 
   /* ================= RPC-BASED PROGRESS (FINAL FIX) ================= */
@@ -69,7 +81,7 @@ export default function Admin() {
 
     if (error) {
       console.error(error);
-      toast({ title: "Failed to load progress", variant: "destructive" });
+      toast({ title: "Progress didn't load. Refresh to try again.", variant: "destructive" });
       return;
     }
 
@@ -88,20 +100,20 @@ export default function Admin() {
 
     if (error) {
       toast({
-        title: "Failed to update user",
+        title: "That change wasn't saved",
         description: error.message,
         variant: "destructive",
       });
       return;
     }
 
-    toast({ title: `User ${status}` });
+    toast({ title: status === "approved" ? "Reader approved" : "Reader not approved" });
     loadAll();
   };
 
   const exportData = () => {
     if (!progress.length) {
-      toast({ title: "No data to export", variant: "destructive" });
+      toast({ title: "No progress to download yet", variant: "destructive" });
       return;
     }
 
@@ -113,8 +125,8 @@ export default function Admin() {
     ];
 
     const rows = progress.map(u => [
-      `"${u.full_name}"`,
-      `"${u.email}"`,
+      csvCell(u.full_name),
+      csvCell(u.email),
       u.completed,
       u.percent,
     ]);
@@ -139,7 +151,7 @@ export default function Admin() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    toast({ title: "Export successful" });
+    toast({ title: "Progress downloaded" });
   };
 
   if (authLoading || loading) {
@@ -150,100 +162,125 @@ export default function Admin() {
     );
   }
 
-  const pending = profiles.filter(p => p.approval_status === "pending");
+  const completed = new Map(progress.map(p => [p.user_id, p.completed]));
+  const count = (f: Filter) => (f === "all" ? profiles.length : profiles.filter(p => p.approval_status === f).length);
+  const query = search.trim().toLowerCase();
+  const order = { pending: 0, approved: 1, rejected: 2 };
+  const shown = profiles
+    .filter(p => filter === "all" || p.approval_status === filter)
+    .filter(p => !query || [p.full_name, p.email, p.phone ?? ""].some(v => v.toLowerCase().includes(query)))
+    .sort(
+      (a, b) =>
+        order[a.approval_status] - order[b.approval_status] ||
+        (completed.get(b.user_id) ?? 0) - (completed.get(a.user_id) ?? 0) ||
+        a.full_name.localeCompare(b.full_name),
+    );
+
+  const filters: [Filter, string][] = [
+    ["all", "All"],
+    ["pending", "Waiting"],
+    ["approved", "Approved"],
+    ["rejected", "Not approved"],
+  ];
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="dawn">
-        <div className="mx-auto max-w-6xl px-5 pb-10 pt-5 sm:px-8">
-          <div className="flex items-center justify-between gap-3">
-            <Brand />
-            <Button variant="ghost" size="sm" className="shrink-0 text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/")}>
-              <ArrowLeft /> My reading
-            </Button>
-          </div>
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4">
-            <h1 className="display text-6xl uppercase sm:text-8xl">Readers</h1>
-            <Button className="bg-[#0a103a] text-base text-[#ffe2c2] hover:bg-black" onClick={exportData}>
-              <Download /> Download progress
-            </Button>
-          </div>
+      <AppHeader />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl">Readers</h1>
+          <Button variant="outline" className="h-11 text-base" onClick={exportData}>
+            <Download /> Download progress
+          </Button>
         </div>
-      </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 sm:px-8">
-        <Tabs defaultValue="pending">
-          <TabsList className="mb-4 grid h-12 max-w-xl grid-cols-3">
-            <TabsTrigger value="pending" className="h-10 text-base">Waiting ({pending.length})</TabsTrigger>
-            <TabsTrigger value="progress" className="h-10 text-base">Progress</TabsTrigger>
-            <TabsTrigger value="all" className="h-10 text-base">Everyone</TabsTrigger>
-          </TabsList>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <div role="group" aria-label="Filter readers" className="flex flex-wrap gap-1">
+            {filters.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                className={cn(
+                  "h-11 rounded-md px-3 pt-[0.2em] text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  filter === value ? "bg-foreground font-semibold text-background" : "hover:bg-secondary",
+                )}
+              >
+                {label} ({count(value)})
+              </button>
+            ))}
+          </div>
+          <Input
+            type="search"
+            aria-label="Search readers"
+            placeholder="Search name, email or phone"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="h-11 w-full bg-card text-base sm:w-72 md:text-base"
+          />
+        </div>
 
-          <TabsContent value="pending">
-            {pending.length === 0 && (
-              <p className="py-8 text-lg text-muted-foreground">
-                Nobody is waiting. New sign-ups will appear here for you to approve.
-              </p>
-            )}
-            <ul>
-              {pending.map(u => (
-                <li key={u.user_id} className="flex flex-wrap items-center justify-between gap-4 border-b py-5">
-                  <div className="min-w-0">
-                    <p className="font-serif text-xl font-bold">{u.full_name}</p>
-                    <p className="break-words text-muted-foreground">{u.email}</p>
-                    {u.phone && (
-                      <p className="flex items-center gap-1.5 text-muted-foreground">
-                        <Phone className="h-4 w-4" /> {u.phone}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button className="text-base" onClick={() => updateApproval(u.user_id, "approved")}>Approve</Button>
-                    <Button variant="outline" className="text-base text-destructive" onClick={() => updateApproval(u.user_id, "rejected")}>Reject</Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </TabsContent>
-
-          <TabsContent value="progress">
-            {progress.length === 0 && (
-              <p className="py-8 text-lg text-muted-foreground">
-                Progress appears here once you've approved someone.
-              </p>
-            )}
-            <ul>
-              {progress.map(u => (
-                <li key={u.user_id} className="border-b py-5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <p className="min-w-0 font-serif text-xl font-bold">{u.full_name}</p>
-                    <p className="shrink-0 tabular-nums">{u.completed} of 365 days</p>
-                  </div>
-                  <p className="break-words text-muted-foreground">{u.email}</p>
-                  <div aria-hidden className="mt-3 h-1.5 bg-secondary">
-                    <div className="h-full bg-primary" style={{ width: `${u.percent}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </TabsContent>
-
-          <TabsContent value="all">
-            <ul>
-              {profiles.map(u => (
-                <li key={u.user_id} className="flex items-center justify-between gap-4 border-b py-5">
-                  <div className="min-w-0">
-                    <p className="font-serif text-xl font-bold">{u.full_name}</p>
-                    <p className="break-words text-muted-foreground">{u.email}</p>
-                  </div>
-                  <p className={u.approval_status === "approved" ? "text-muted-foreground" : "font-semibold text-ribbon"}>
-                    {{ approved: "Approved", pending: "Waiting", rejected: "Rejected" }[u.approval_status]}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </TabsContent>
-        </Tabs>
+        {shown.length === 0 ? (
+          <p className="mt-6 border-t py-10 text-lg text-muted-foreground">
+            {query
+              ? `No readers match "${search.trim()}".`
+              : filter === "pending"
+                ? "Nobody is waiting for approval."
+                : "No readers here yet. People appear once they create an account."}
+          </p>
+        ) : (
+          <table className="mt-6 block w-full text-left md:table">
+            <thead className="hidden text-muted-foreground md:table-header-group">
+              <tr className="border-b border-foreground/60 [&>th]:py-2 [&>th]:pr-6 [&>th]:font-medium">
+                <th scope="col">Name</th>
+                <th scope="col" className="w-72">Contact</th>
+                <th scope="col" className="w-56">Days read</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody className="block border-t md:table-row-group md:border-t-0">
+              {shown.map(u => {
+                const days = completed.get(u.user_id) ?? 0;
+                return (
+                  <tr key={u.user_id} className="block border-b py-4 md:table-row md:py-0 [&>td]:block md:[&>td]:table-cell md:[&>td]:py-3 md:[&>td]:pr-6 md:[&>td]:align-middle">
+                    <td className="text-lg font-semibold [overflow-wrap:anywhere]">{u.full_name || "No name given"}</td>
+                    <td className="text-muted-foreground [overflow-wrap:anywhere]">
+                      {u.email}
+                      {u.phone && u.phone !== "PENDING" && <span className="block">{u.phone}</span>}
+                    </td>
+                    <td className="mt-2 md:mt-0">
+                      {u.approval_status === "approved" && (
+                        <span className="flex items-center gap-3">
+                          <span aria-hidden className="h-2 w-24 bg-secondary">
+                            <span className="block h-full bg-primary" style={{ width: `${(days / 365) * 100}%` }} />
+                          </span>
+                          <span className="whitespace-nowrap tabular-nums">{days} of 365</span>
+                        </span>
+                      )}
+                    </td>
+                    <td className={cn("whitespace-nowrap", u.approval_status === "pending" ? "font-semibold text-ribbon" : "text-muted-foreground")}>
+                      {STATUS[u.approval_status]}
+                    </td>
+                    <td className="mt-3 empty:!hidden md:mt-0 md:!pr-0 md:text-right md:empty:!table-cell">
+                      {u.approval_status !== "approved" && <span className="inline-flex gap-2">
+                        <Button className="h-11 text-base" aria-label={`Approve ${u.full_name}`} onClick={() => updateApproval(u.user_id, "approved")}>
+                            Approve
+                          </Button>
+                        {u.approval_status === "pending" && (
+                          <Button variant="outline" className="h-11 text-base" aria-label={`Decline ${u.full_name}`} onClick={() => updateApproval(u.user_id, "rejected")}>
+                            Decline
+                          </Button>
+                        )}
+                      </span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </main>
       <SiteFooter />
     </div>
