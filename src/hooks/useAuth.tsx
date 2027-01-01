@@ -29,6 +29,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateDetails: (fullName: string, phone: string) => Promise<{ error: Error | null }>;
   updatePhoneNumber: (phone: string) => Promise<{ error: Error | null }>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
@@ -150,6 +151,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(false);
   };
 
+  const updateDetails = async (fullName: string, phone: string) => {
+    if (!user) return { error: new Error('No user logged in') };
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ full_name: fullName, phone, updated_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .select('user_id');
+
+    // No row back means nothing was saved, even without an error
+    if (error || !data?.length) return { error: (error as Error | null) ?? new Error('Nothing was saved') };
+
+    await refreshProfile();
+    return { error: null };
+  };
+
   const updatePhoneNumber = async (phone: string) => {
     if (!user) return { error: new Error('No user logged in') };
     
@@ -204,6 +221,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         signIn,
         signOut,
         refreshProfile,
+        updateDetails,
         updatePhoneNumber,
         resetPassword,
         updatePassword,
