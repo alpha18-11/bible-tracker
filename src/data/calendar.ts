@@ -18,3 +18,12 @@ export const range = (text: string) =>
   text
     .replace(/(\d)\s*-\s*(\d)/g, "$1\u2060–\u2060$2")
     .replace(/(^|; )([123]) (?=\D)/g, "$1$2\u00a0");
+
+/**
+ * The plan day for a calendar date. Worked out from the month and day, never by counting
+ * days from 1 January, so leap years can't shift it. 29 February stays on the 28th.
+ */
+export const dayForDate = (now: Date) => {
+  const month = readingPlan.filter(d => monthOf(d.date) === now.getMonth());
+  return month[Math.min(now.getDate(), month.length) - 1].dayNumber;
+};

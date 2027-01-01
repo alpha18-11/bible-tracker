@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useNow } from "@/hooks/useNow";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { readingPlan } from "@/data/readingPlan";
 import { bookForDay } from "@/data/books";
-import { MONTHS, dateOf, monthOf, range } from "@/data/calendar";
+import { MONTHS, dateOf, dayForDate, monthOf, range } from "@/data/calendar";
 import YearRing from "@/components/YearRing";
 import AppHeader from "@/components/AppHeader";
 import BookShelf from "@/components/BookShelf";
@@ -47,7 +48,7 @@ export default function Dashboard() {
   const { profileStatus, profile, isAdmin, isApproved, isPending } = useAuth();
   const { progress, markComplete, markIncomplete, completedCount, missedDays, isLoading } = useReadingProgress();
 
-  const now = new Date();
+  const now = useNow();
   const year = now.getFullYear();
   const [currentMonth, setCurrentMonth] = useState(now.getMonth());
   const [catchingUp, setCatchingUp] = useState(false);
@@ -101,9 +102,7 @@ export default function Dashboard() {
     );
   }
 
-  // 29 February has no reading of its own, so it stays on the 28th.
-  const monthDays = planByMonth[now.getMonth()];
-  const today = monthDays[Math.min(now.getDate(), monthDays.length) - 1];
+  const today = readingPlan[dayForDate(now) - 1];
   const todayRead = progress.has(today.dayNumber);
   const behind = missedDays.length;
 

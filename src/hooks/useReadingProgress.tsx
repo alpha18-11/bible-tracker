@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { dayForDate } from "@/data/calendar";
+import { useNow } from "./useNow";
 import { useAuth } from "./useAuth";
 import { toast } from "@/hooks/use-toast";
 
@@ -126,13 +128,9 @@ export const useReadingProgress = () => {
   const progressPercentage = (completedCount / 365) * 100;
 
   const missedDays: number[] = [];
-  const today = new Date();
-  const startOfYear = new Date(today.getFullYear(), 0, 1);
-  const dayOfYear = Math.ceil(
-    (today.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const todayDay = dayForDate(useNow());
 
-  for (let i = 1; i < dayOfYear && i <= 365; i++) {
+  for (let i = 1; i < todayDay; i++) {
     if (!progress.has(i)) {
       missedDays.push(i);
     }
