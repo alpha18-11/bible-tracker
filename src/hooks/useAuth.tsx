@@ -21,6 +21,9 @@ interface AuthContextType {
   isApproved: boolean;
   isPending: boolean;
   isLoading: boolean;
+  /** 'missing' means the account has no profile row */
+  profileStatus: 'loading' | 'ready' | 'missing' | 'error';
+  roleChecked: boolean;
   needsPhoneNumber: boolean;
   signUp: (email: string, password: string, fullName: string, phone: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -39,6 +42,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [profileStatus, setProfileStatus] = useState<AuthContextType['profileStatus']>('loading');
+  const [roleChecked, setRoleChecked] = useState(false);
 
   const fetchProfile = async (userId: string) => {
     const { data, error } = await supabase
@@ -47,8 +52,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (!error && data) {
+    if (data) {
       setProfile(data as Profile);
+      setProfileStatus('ready');
+    } else {
+      // Keep showing what we already have if a background refresh fails
+      setProfileStatus(s => (s === 'ready' ? s : error ? 'error' : 'missing'));
     }
   };
 
@@ -61,6 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .maybeSingle();
 
     setIsAdmin(!error && !!data);
+    setRoleChecked(true);
   };
 
   const refreshProfile = async () => {
@@ -84,6 +94,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
           setProfile(null);
           setIsAdmin(false);
+          setProfileStatus('loading');
+          setRoleChecked(false);
         }
         
         setIsLoading(false);
@@ -185,6 +197,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isApproved,
         isPending,
         isLoading,
+        profileStatus,
+        roleChecked,
         needsPhoneNumber,
         signUp,
         signIn,

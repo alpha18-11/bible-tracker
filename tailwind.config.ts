@@ -18,11 +18,11 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        accent: ['Cormorant Garamond', 'Georgia', 'serif'],
+        sans: ['Anek Telugu Variable', 'system-ui', 'sans-serif'],
+        serif: ['Gentium Book Plus', 'Anek Telugu Variable', 'Georgia', 'serif'],
       },
       colors: {
+        ribbon: "hsl(var(--ribbon))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import AuthShell from '@/components/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,13 +71,13 @@ export default function ResetPassword() {
     } catch (error) {
       if (error instanceof z.ZodError) {
         toast({
-          title: 'Validation Error',
+          title: 'Check your details',
           description: error.errors[0].message,
           variant: 'destructive',
         });
       } else {
         toast({
-          title: 'Error',
+          title: 'Something went wrong',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -87,23 +88,14 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen gradient-bg relative flex items-center justify-center p-4 overflow-hidden">
-      {/* Background orbs */}
-      <div className="gradient-orb gradient-orb-1" />
-      <div className="gradient-orb gradient-orb-2" />
-      <div className="gradient-orb gradient-orb-3" />
-      
-      <div className="w-full max-w-sm relative z-10 animate-fade-in">
+    <AuthShell>
         {!isSuccess ? (
           <>
             {/* Header */}
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-6 animate-float">
-                <Lock className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-2xl font-semibold text-foreground mb-2">
-                Reset Your Password
-              </h1>
+            <div className="mb-8">
+              <h2 className="text-3xl mb-2">
+                Choose a new password
+              </h2>
               <p className="text-muted-foreground text-sm">
                 Enter your new password below
               </p>
@@ -112,22 +104,23 @@ export default function ResetPassword() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="password" className="text-foreground/80">
-                  New Password
+                <Label htmlFor="password" className="text-foreground">
+                  New password
                 </Label>
                 <div className="relative">
                   <Input
                     id="password"
+                    autoComplete="new-password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={formData.password}
+                                        value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                     required
-                    className="bg-secondary/30 backdrop-blur-sm border-border/50 focus:border-primary h-12 pr-10"
+                    className="h-12 bg-card text-base pr-10"
                     autoFocus
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -137,21 +130,22 @@ export default function ResetPassword() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-foreground/80">
-                  Confirm Password
+                <Label htmlFor="confirmPassword" className="text-foreground">
+                  Confirm password
                 </Label>
                 <div className="relative">
                   <Input
                     id="confirmPassword"
+                    autoComplete="new-password"
                     type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="••••••••"
-                    value={formData.confirmPassword}
+                                        value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                     required
-                    className="bg-secondary/30 backdrop-blur-sm border-border/50 focus:border-primary h-12 pr-10"
+                    className="h-12 bg-card text-base pr-10"
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -167,7 +161,7 @@ export default function ResetPassword() {
               
               <Button
                 type="submit"
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-12 glow-primary transition-all duration-300"
+                className="w-full h-12 text-base font-semibold"
                 disabled={isLoading || !formData.password || !formData.confirmPassword}
               >
                 {isLoading ? (
@@ -183,13 +177,10 @@ export default function ResetPassword() {
           </>
         ) : (
           /* Success State */
-          <div className="text-center animate-scale-in">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-500/10 mb-6 pulse-glow">
-              <CheckCircle className="w-10 h-10 text-green-500" />
-            </div>
-            <h1 className="text-2xl font-semibold text-foreground mb-3">
+          <div className="">
+            <h2 className="text-3xl mb-3">
               Password Reset Complete!
-            </h1>
+            </h2>
             <p className="text-muted-foreground mb-6">
               Your password has been updated successfully.
               <br />
@@ -198,7 +189,6 @@ export default function ResetPassword() {
             <Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" />
           </div>
         )}
-      </div>
-    </div>
+    </AuthShell>
   );
 }
