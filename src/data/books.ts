@@ -47,4 +47,43 @@ export const books: Book[] = SECTIONS.flatMap(([testament, section, list]) =>
   })),
 );
 
+/** Which plan days cover each chapter: whole, or in parts spread over several days */
+type Coverage = { whole: number[]; parts: number[] };
+const coverage = new Map<string, Coverage[]>();
+for (const b of books) coverage.set(b.name, Array.from({ length: b.chapters }, () => ({ whole: [], parts: [] })));
+
+for (const day of readingPlan) {
+  for (const text of day.english.split(";")) {
+    const name = bookName(text);
+    const chapters = coverage.get(name === "Psalm" ? "Psalms" : name);
+    const refs = text.trim().slice(name.length).trim();
+    if (!chapters) continue;
+    if (!refs) {
+      chapters[0].whole.push(day.dayNumber);
+      continue;
+    }
+    for (const ref of refs.split(",")) {
+      // 4 | 4-7 | 5:1-10 | 16-17:10
+      const [from, to] = ref.trim().split("-").map(end => end.split(":").map(Number));
+      if (from.length > 1) {
+        chapters[from[0] - 1].parts.push(day.dayNumber);
+        continue;
+      }
+      const last = to ? to[0] : from[0];
+      const split = to !== undefined && to.length > 1;
+      for (let c = from[0]; c <= last; c++) {
+        (split && c === last ? chapters[c - 1].parts : chapters[c - 1].whole).push(day.dayNumber);
+      }
+    }
+  }
+}
+
+/** Chapters finished in a book. A chapter split over several days counts once every part is read. */
+export const chaptersRead = (book: Book, isRead: (day: number) => boolean) =>
+  coverage.get(book.name)!.filter(c => c.whole.some(isRead) || (c.parts.length > 0 && c.parts.every(isRead))).length;
+
+/** Whole per cent, never showing 0% for a book that's begun or 100% for one that isn't finished */
+export const percentRead = (read: number, total: number) =>
+  read === 0 ? 0 : Math.max(1, Math.floor((read / total) * 100));
+
 export const bookForDay = (day: number) => books.find(b => b.days.includes(day)) ?? books[0];
