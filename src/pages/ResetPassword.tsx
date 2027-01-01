@@ -93,9 +93,9 @@ export default function ResetPassword() {
           <>
             {/* Header */}
             <div className="mb-8">
-              <h1 className="text-3xl mb-2">
+              <h2 className="text-3xl mb-2">
                 Choose a new password
-              </h1>
+              </h2>
               <p className="text-muted-foreground text-sm">
                 Enter your new password below
               </p>
@@ -105,7 +105,7 @@ export default function ResetPassword() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-foreground">
-                  New Password
+                  New password
                 </Label>
                 <div className="relative">
                   <Input
@@ -130,7 +130,7 @@ export default function ResetPassword() {
               
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword" className="text-foreground">
-                  Confirm Password
+                  Confirm password
                 </Label>
                 <div className="relative">
                   <Input
@@ -176,9 +176,9 @@ export default function ResetPassword() {
         ) : (
           /* Success State */
           <div className="">
-            <h1 className="text-3xl mb-3">
+            <h2 className="text-3xl mb-3">
               Password Reset Complete!
-            </h1>
+            </h2>
             <p className="text-muted-foreground mb-6">
               Your password has been updated successfully.
               <br />

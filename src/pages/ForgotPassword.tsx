@@ -69,9 +69,9 @@ export default function ForgotPassword() {
           <>
             {/* Header */}
             <div className="mb-8">
-              <h1 className="text-3xl mb-2">
+              <h2 className="text-3xl mb-2">
                 Reset your password
-              </h1>
+              </h2>
               <p className="text-muted-foreground text-sm">
                 Enter your email and we'll send you a link to choose a new one.
               </p>
@@ -81,7 +81,7 @@ export default function ForgotPassword() {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-foreground">
-                  Email Address
+                  Email
                 </Label>
                 <Input
                   id="email"
@@ -114,9 +114,9 @@ export default function ForgotPassword() {
         ) : (
           /* Success State */
           <div className="">
-            <h1 className="text-3xl mb-3">
+            <h2 className="text-3xl mb-3">
               Check your email
-            </h1>
+            </h2>
             <p className="text-muted-foreground mb-6">
               We've sent a password reset link to
               <br />

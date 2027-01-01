@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import Brand from "@/components/Brand";
+import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 
 import { Button } from "@/components/ui/button";
@@ -151,14 +153,17 @@ export default function Admin() {
   const pending = profiles.filter(p => p.approval_status === "pending");
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="flex min-h-screen flex-col">
       <header className="dawn">
-        <div className="mx-auto max-w-4xl px-5 pb-10 pt-4 sm:px-8">
-          <Button variant="ghost" size="sm" className="-ml-3 text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/")}>
-            <ArrowLeft /> My reading
-          </Button>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-            <h1 className="display text-6xl uppercase sm:text-8xl">Church readers</h1>
+        <div className="mx-auto max-w-6xl px-5 pb-10 pt-5 sm:px-8">
+          <div className="flex items-center justify-between gap-3">
+            <Brand />
+            <Button variant="ghost" size="sm" className="shrink-0 text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/")}>
+              <ArrowLeft /> My reading
+            </Button>
+          </div>
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4">
+            <h1 className="display text-6xl uppercase sm:text-8xl">Readers</h1>
             <Button className="bg-[#0a103a] text-base text-[#ffe2c2] hover:bg-black" onClick={exportData}>
               <Download /> Download progress
             </Button>
@@ -166,9 +171,9 @@ export default function Admin() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-5 pt-8 sm:px-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 sm:px-8">
         <Tabs defaultValue="pending">
-          <TabsList className="mb-4 grid h-12 grid-cols-3">
+          <TabsList className="mb-4 grid h-12 max-w-xl grid-cols-3">
             <TabsTrigger value="pending" className="h-10 text-base">Waiting ({pending.length})</TabsTrigger>
             <TabsTrigger value="progress" className="h-10 text-base">Progress</TabsTrigger>
             <TabsTrigger value="all" className="h-10 text-base">Everyone</TabsTrigger>
@@ -240,6 +245,7 @@ export default function Admin() {
           </TabsContent>
         </Tabs>
       </main>
+      <SiteFooter />
     </div>
   );
 }

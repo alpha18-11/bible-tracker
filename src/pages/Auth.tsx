@@ -155,7 +155,6 @@ export default function Auth() {
 
   return (
     <AuthShell>
-        <h1 className="sr-only">Bethesda Bible Tracker</h1>
         <Tabs defaultValue="signin" className="w-full">
           <TabsList className="mb-8 grid h-12 w-full grid-cols-2">
             <TabsTrigger 
@@ -226,7 +225,7 @@ export default function Auth() {
           <TabsContent value="signup">
             <form onSubmit={handleSignUp} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="signup-name" className="text-foreground">Full Name</Label>
+                <Label htmlFor="signup-name" className="text-foreground">Full name</Label>
                 <Input
                   id="signup-name"
                   type="text"
@@ -254,7 +253,7 @@ export default function Auth() {
               <div className="space-y-2">
                 <Label htmlFor="signup-phone" className="text-foreground flex items-center gap-2">
                   <Phone className="w-4 h-4" />
-                  Phone Number
+                  Phone number
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -285,7 +284,7 @@ export default function Auth() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="signup-confirm" className="text-foreground">Confirm Password</Label>
+                <Label htmlFor="signup-confirm" className="text-foreground">Confirm password</Label>
                 <Input
                   id="signup-confirm"
                   type="password"

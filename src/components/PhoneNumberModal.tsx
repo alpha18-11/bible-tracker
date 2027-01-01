@@ -83,7 +83,7 @@ export default function PhoneNumberModal({ open, onOpenChange }: PhoneNumberModa
           <div className="space-y-2">
             <Label htmlFor="phone" className="text-foreground/80 flex items-center gap-2">
               <Phone className="w-4 h-4" />
-              Phone Number
+              Phone number
             </Label>
             <Input
               id="phone"

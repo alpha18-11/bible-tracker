@@ -1,5 +1,7 @@
 import { useState } from "react";
+import Brand from "@/components/Brand";
 import OpenBible from "@/components/OpenBible";
+import SiteFooter from "@/components/SiteFooter";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
@@ -33,10 +35,12 @@ function Notice({ title, children, onSignOut }: {
 }) {
   return (
     <div className="min-h-screen">
-      <div className="dawn relative h-40">
-        <div aria-hidden className="ribbon absolute right-8 top-0 h-36" />
-      </div>
-      <main className="mx-auto max-w-xl px-6 py-14">
+      <header className="dawn">
+        <div className="mx-auto max-w-6xl px-5 py-5 sm:px-8">
+          <Brand />
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
         <h1 className="text-4xl">{title}</h1>
         <p className="mb-8 mt-4 max-w-[50ch] text-lg leading-relaxed text-muted-foreground">{children}</p>
         <Button variant="outline" onClick={onSignOut}>
@@ -112,18 +116,15 @@ export default function Dashboard() {
   const firstName = profile?.full_name?.trim().split(/\s+/)[0];
 
   return (
-    <div className="min-h-screen overflow-x-clip pb-20">
+    <div className="min-h-screen overflow-x-clip">
       <header className="dawn relative overflow-hidden">
         <OpenBible
           complete={completedCount / 365}
-          className="absolute -bottom-10 -right-20 w-[27rem] sm:-right-10 sm:w-[36rem] lg:bottom-0 lg:right-[max(0rem,calc(50vw-42rem))] lg:w-[47rem]"
+          className="absolute -bottom-8 -right-12 w-[20rem] sm:-right-10 sm:w-[32rem] lg:bottom-0 lg:right-[max(0rem,calc(50vw-38rem))] lg:w-[42rem]"
         />
-        <div className="relative mx-auto flex min-h-[46rem] max-w-7xl flex-col px-5 sm:min-h-[44rem] sm:px-8">
+        <div className="relative mx-auto flex min-h-[47rem] max-w-6xl flex-col px-5 sm:min-h-[44rem] sm:px-8">
           <div className="flex items-center justify-between gap-3 py-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <img src="/bethesda-logo-192.png" alt="" width={48} height={48} className="h-12 w-12" />
-              <p className="text-lg font-semibold leading-tight">Bethesda Bible Tracker</p>
-            </div>
+            <Brand />
             <div className="flex shrink-0 gap-1">
               {isAdmin && (
                 <Button variant="ghost" size="sm" className="text-base text-[#ffe2c2] hover:bg-[#ffe2c2]/15 hover:text-[#ffe2c2]" onClick={() => navigate("/admin")}>
@@ -136,15 +137,22 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <section aria-labelledby="today" className="pt-8 sm:pt-16">
-            <p className="text-xl font-medium">
-              {greeting(now.getHours())}
-              {firstName ? `, ${firstName}` : ""}. Today we read
-            </p>
-            <h1 id="today" className="display mt-6 max-w-[9ch] text-[clamp(4.5rem,13vw,10.5rem)] uppercase">
-              {range(today.english)}
+          <div className="pt-8 sm:pt-12">
+            <h1 className="display text-[clamp(4.25rem,10.5vw,8.25rem)] uppercase">
+              Read the
+              <br />
+              Bible in
+              <br />
+              one year
             </h1>
-            <p lang="te" className="text-2xl font-semibold leading-normal sm:text-3xl">
+            <p className="mt-6 text-lg font-medium sm:text-xl">
+              {greeting(now.getHours())}
+              {firstName ? `, ${firstName}` : ""}. Today's reading is
+            </p>
+            <h2 className="mt-1 font-sans text-3xl font-bold leading-tight sm:text-4xl">
+              {range(today.english)}
+            </h2>
+            <p lang="te" className="text-xl font-semibold leading-normal sm:text-2xl">
               {range(today.telugu)}
             </p>
             <Button
@@ -153,21 +161,43 @@ export default function Dashboard() {
               disabled={!canTick}
               onClick={() => toggle(today.dayNumber, !todayRead)}
               className={cn(
-                "mt-7 h-14 px-8 text-lg font-semibold disabled:opacity-80",
+                "mt-5 h-14 px-8 text-lg font-semibold disabled:opacity-80",
                 todayRead ? "bg-[#ffe2c2] text-[#0a103a] hover:bg-[#ffd3a6]" : "bg-[#0a103a] text-[#ffe2c2] hover:bg-black",
               )}
             >
               {todayRead ? <><Check /> Read today</> : "Mark as read"}
             </Button>
-          </section>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-3 sm:px-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 px-2 pb-8 pt-12 sm:px-0 sm:pt-16">
-          <p className="display text-5xl sm:text-6xl">
-            {completedCount} of 365 days read
-          </p>
+        <div className="px-2 pt-10 sm:px-0 sm:pt-14">
+          <div
+            role="progressbar"
+            aria-label="Days read this year"
+            aria-valuemin={0}
+            aria-valuemax={365}
+            aria-valuenow={completedCount}
+            className="h-2 bg-secondary"
+          >
+            <div
+              className="h-full bg-primary transition-[width] duration-500"
+              style={{ width: `${(completedCount / 365) * 100}%` }}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 px-2 pb-10 pt-5 sm:px-0 sm:pb-12">
+          <div>
+            <p className="display text-4xl sm:text-5xl">{completedCount} of 365 days read</p>
+            <p className="text-lg text-muted-foreground">
+              {completedCount >= 365
+                ? "You've read the whole Bible this year."
+                : missedDays.length === 0
+                  ? "You're on schedule to finish on 31 December."
+                  : "Catch up to finish on 31 December."}
+            </p>
+          </div>
           {missedDays.length > 0 && (
             <Button
               variant="outline"
@@ -242,16 +272,16 @@ export default function Dashboard() {
                     const [dd, mon] = day.date.split("-");
 
                     return (
-                      <li key={day.dayNumber}>
+                      <li key={day.dayNumber} className="[&:last-child>label]:border-b-0">
                         <label
                           htmlFor={id}
                           className={cn(
-                            "grid grid-cols-[3.25rem_minmax(0,1fr)_1.5rem] items-center gap-x-3 py-2.5",
+                            "grid grid-cols-[3.25rem_minmax(0,1fr)_1.5rem] items-center gap-x-3 border-b py-3",
                             canTick && "cursor-pointer",
                           )}
                         >
                           {/* The date is set like a chapter number */}
-                          <span className={cn("font-serif text-[2.6rem] font-bold leading-none tabular-nums", isToday && "text-ribbon", read && !isToday && "text-muted-foreground")}>
+                          <span className={cn("font-serif text-[2.1rem] font-bold leading-none tabular-nums", isToday && "text-ribbon", read && !isToday && "text-muted-foreground")}>
                             {Number(dd)}
                             <span className="sr-only"> {mon}</span>
                           </span>
@@ -284,6 +314,7 @@ export default function Dashboard() {
           )}
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
