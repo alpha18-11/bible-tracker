@@ -17,8 +17,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Loader2, Download } from "lucide-react";
+import { ChevronDown, Loader2, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 interface Profile {
@@ -38,6 +45,8 @@ interface ProgressRow {
   percent: number;
 }
 
+type Action = "make-admin" | "remove-admin" | "remove";
+
 type Filter = "all" | "pending" | "approved" | "rejected";
 
 const STATUS = { approved: "Approved", pending: "Waiting", rejected: "Not approved" } as const;
@@ -50,13 +59,14 @@ const csvCell = (value: string) => {
 
 export default function Admin() {
   const navigate = useNavigate();
-  const { isAdmin, isLoading: authLoading } = useAuth();
+  const { user, isAdmin, isLoading: authLoading } = useAuth();
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [progress, setProgress] = useState<ProgressRow[]>([]);
   // null until the list loads, so nobody is offered "Make admin" by mistake
   const [admins, setAdmins] = useState<Set<string> | null>(null);
   const [candidate, setCandidate] = useState<Profile | null>(null);
+  const [action, setAction] = useState<Action>("make-admin");
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -101,10 +111,23 @@ export default function Admin() {
     setAdmins(new Set((data ?? []).map(a => a.user_id)));
   };
 
-  const makeAdmin = async () => {
+  const ask = (reader: Profile, next: Action) => {
+    setCandidate(reader);
+    setAction(next);
+    setConfirming(true);
+  };
+
+  const confirmAction = async () => {
     if (!candidate) return;
+    const name = candidate.full_name || candidate.email;
+    const target = { target_user_id: candidate.user_id };
     setSaving(true);
-    const { error } = await supabase.rpc("admin_make_admin", { target_user_id: candidate.user_id });
+    const { error } =
+      action === "make-admin"
+        ? await supabase.rpc("admin_make_admin", target)
+        : action === "remove-admin"
+          ? await supabase.rpc("admin_remove_admin", target)
+          : await supabase.rpc("admin_remove_reader", target);
     setSaving(false);
 
     if (error) {
@@ -113,8 +136,10 @@ export default function Admin() {
     }
 
     setConfirming(false);
-    toast({ title: `${candidate.full_name || candidate.email} is now an admin` });
-    loadAdmins();
+    toast({
+      title: { "make-admin": `${name} is now an admin`, "remove-admin": `${name} is no longer an admin`, remove: `${name} was removed` }[action],
+    });
+    loadAll();
   };
 
   /* ================= RPC-BASED PROGRESS (FINAL FIX) ================= */
@@ -133,7 +158,7 @@ export default function Admin() {
 
   const updateApproval = async (
     userId: string,
-    status: "approved" | "rejected"
+    status: Profile["approval_status"]
   ) => {
     const { error } = await supabase
       .from("profiles")
@@ -149,7 +174,7 @@ export default function Admin() {
       return;
     }
 
-    toast({ title: status === "approved" ? "Reader approved" : "Reader not approved" });
+    toast({ title: { approved: "Reader approved", pending: "Reader sent back to waiting", rejected: "Reader not approved" }[status] });
     loadAll();
   };
 
@@ -218,6 +243,26 @@ export default function Admin() {
         (completed.get(b.user_id) ?? 0) - (completed.get(a.user_id) ?? 0) ||
         a.full_name.localeCompare(b.full_name),
     );
+
+  const person = candidate?.full_name || candidate?.email;
+  const daysRead = completed.get(candidate?.user_id ?? "") ?? 0;
+  const dialog = {
+    "make-admin": {
+      title: `Make ${person} an admin?`,
+      text: `${candidate?.email} will be able to see every reader's details, and add, approve or remove people and admins.`,
+      button: "Make admin",
+    },
+    "remove-admin": {
+      title: `Remove ${person} as an admin?`,
+      text: `${candidate?.email} keeps their account and reading progress, but can't manage readers any more.`,
+      button: "Remove as admin",
+    },
+    remove: {
+      title: `Remove ${person}?`,
+      text: `This deletes the account for ${candidate?.email}${daysRead ? `, including ${daysRead} ${daysRead === 1 ? "day" : "days"} of reading` : " and any reading progress"}. It can't be undone.`,
+      button: "Remove person",
+    },
+  }[action];
 
   const filters: [Filter, string][] = [
     ["all", "All"],
@@ -317,28 +362,42 @@ export default function Admin() {
                       {admins?.has(u.user_id) ? <span className="font-semibold text-foreground">Admin</span> : STATUS[u.approval_status]}
                     </td>
                     <td className="mt-3 empty:!hidden md:mt-0 md:!pr-0 md:text-right md:empty:!table-cell">
-                      {u.approval_status !== "approved" && <span className="inline-flex gap-2">
-                        <Button className="h-11 text-base" aria-label={`Approve ${u.full_name}`} onClick={() => updateApproval(u.user_id, "approved")}>
-                            Approve
-                          </Button>
-                        {u.approval_status === "pending" && (
-                          <Button variant="outline" className="h-11 text-base" aria-label={`Decline ${u.full_name}`} onClick={() => updateApproval(u.user_id, "rejected")}>
-                            Decline
-                          </Button>
-                        )}
-                      </span>}
-                      {u.approval_status === "approved" && admins && !admins.has(u.user_id) && (
-                        <Button
-                          variant="outline"
-                          className="h-11 text-base"
-                          aria-label={`Make ${u.full_name || u.email} an admin`}
-                          onClick={() => {
-                            setCandidate(u);
-                            setConfirming(true);
-                          }}
-                        >
-                          Make admin
-                        </Button>
+                      {admins && u.user_id !== user?.id && (
+                        <span className="inline-flex flex-wrap gap-2 md:flex-nowrap">
+                          {u.approval_status !== "approved" && (
+                            <Button className="h-11 text-base" aria-label={`Approve ${u.full_name || u.email}`} onClick={() => updateApproval(u.user_id, "approved")}>
+                              Approve
+                            </Button>
+                          )}
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="outline" className="h-11 text-base" aria-label={`Manage ${u.full_name || u.email}`}>
+                                Manage <ChevronDown />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" collisionPadding={16} className="min-w-52 rounded-xl p-1.5 [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:px-3 [&_[role=menuitem]]:text-base">
+                              {admins.has(u.user_id) ? (
+                                <DropdownMenuItem onSelect={() => ask(u, "remove-admin")}>Remove as admin</DropdownMenuItem>
+                              ) : (
+                                <>
+                                  {u.approval_status === "approved" && (
+                                    <DropdownMenuItem onSelect={() => ask(u, "make-admin")}>Make admin</DropdownMenuItem>
+                                  )}
+                                  {u.approval_status !== "pending" && (
+                                    <DropdownMenuItem onSelect={() => updateApproval(u.user_id, "pending")}>Send to waiting</DropdownMenuItem>
+                                  )}
+                                  {u.approval_status === "pending" && (
+                                    <DropdownMenuItem onSelect={() => updateApproval(u.user_id, "rejected")}>Decline</DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem className="font-semibold text-destructive focus:text-destructive" onSelect={() => ask(u, "remove")}>
+                                    Remove person
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -353,15 +412,15 @@ export default function Admin() {
       <AlertDialog open={confirming} onOpenChange={open => !saving && setConfirming(open)}>
         <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="[overflow-wrap:anywhere]">Make {candidate?.full_name || candidate?.email} an admin?</AlertDialogTitle>
+            <AlertDialogTitle className="[overflow-wrap:anywhere]">{dialog.title}</AlertDialogTitle>
             <AlertDialogDescription className="text-base [overflow-wrap:anywhere]">
-              {candidate?.email} will be able to see every reader's details, approve people and add other admins.
+              {dialog.text}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:space-x-0">
             <AlertDialogCancel className="mt-0 h-11 text-base" disabled={saving}>Cancel</AlertDialogCancel>
-            <Button className="h-11 text-base" disabled={saving} onClick={makeAdmin}>
-              {saving && <Loader2 className="animate-spin" />} Make admin
+            <Button variant={action === "remove" ? "destructive" : "default"} className="h-11 text-base" disabled={saving} onClick={confirmAction}>
+              {saving && <Loader2 className="animate-spin" />} {dialog.button}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
