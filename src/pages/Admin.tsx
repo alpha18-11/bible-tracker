@@ -7,6 +7,15 @@ import BottomNav from "@/components/BottomNav";
 import SiteFooter from "@/components/SiteFooter";
 import { useAuth } from "@/hooks/useAuth";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Loader2, Download } from "lucide-react";
@@ -45,6 +54,11 @@ export default function Admin() {
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [progress, setProgress] = useState<ProgressRow[]>([]);
+  // null until the list loads, so nobody is offered "Make admin" by mistake
+  const [admins, setAdmins] = useState<Set<string> | null>(null);
+  const [candidate, setCandidate] = useState<Profile | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -58,7 +72,7 @@ export default function Admin() {
   }, [isAdmin]);
 
   const loadAll = async () => {
-    await Promise.all([loadProfiles(), loadProgress()]);
+    await Promise.all([loadProfiles(), loadProgress(), loadAdmins()]);
     setLoading(false);
   };
 
@@ -74,6 +88,33 @@ export default function Admin() {
     }
 
     setProfiles((data ?? []) as Profile[]);
+  };
+
+  const loadAdmins = async () => {
+    const { data, error } = await supabase.rpc("admin_list_admins");
+
+    if (error) {
+      toast({ title: "The list of admins didn't load. Refresh to try again.", variant: "destructive" });
+      return;
+    }
+
+    setAdmins(new Set((data ?? []).map(a => a.user_id)));
+  };
+
+  const makeAdmin = async () => {
+    if (!candidate) return;
+    setSaving(true);
+    const { error } = await supabase.rpc("admin_make_admin", { target_user_id: candidate.user_id });
+    setSaving(false);
+
+    if (error) {
+      toast({ title: "That change wasn't saved", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    setConfirming(false);
+    toast({ title: `${candidate.full_name || candidate.email} is now an admin` });
+    loadAdmins();
   };
 
   /* ================= RPC-BASED PROGRESS (FINAL FIX) ================= */
@@ -273,7 +314,7 @@ export default function Admin() {
                       )}
                     </td>
                     <td className={cn("whitespace-nowrap", u.approval_status === "pending" ? "font-semibold text-ribbon" : "text-muted-foreground")}>
-                      {STATUS[u.approval_status]}
+                      {admins?.has(u.user_id) ? <span className="font-semibold text-foreground">Admin</span> : STATUS[u.approval_status]}
                     </td>
                     <td className="mt-3 empty:!hidden md:mt-0 md:!pr-0 md:text-right md:empty:!table-cell">
                       {u.approval_status !== "approved" && <span className="inline-flex gap-2">
@@ -286,6 +327,19 @@ export default function Admin() {
                           </Button>
                         )}
                       </span>}
+                      {u.approval_status === "approved" && admins && !admins.has(u.user_id) && (
+                        <Button
+                          variant="outline"
+                          className="h-11 text-base"
+                          aria-label={`Make ${u.full_name || u.email} an admin`}
+                          onClick={() => {
+                            setCandidate(u);
+                            setConfirming(true);
+                          }}
+                        >
+                          Make admin
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -296,6 +350,22 @@ export default function Admin() {
         </div>
         </div>
       </main>
+      <AlertDialog open={confirming} onOpenChange={open => !saving && setConfirming(open)}>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="[overflow-wrap:anywhere]">Make {candidate?.full_name || candidate?.email} an admin?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base [overflow-wrap:anywhere]">
+              {candidate?.email} will be able to see every reader's details, approve people and add other admins.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0 h-11 text-base" disabled={saving}>Cancel</AlertDialogCancel>
+            <Button className="h-11 text-base" disabled={saving} onClick={makeAdmin}>
+              {saving && <Loader2 className="animate-spin" />} Make admin
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <SiteFooter />
       <BottomNav />
     </div>

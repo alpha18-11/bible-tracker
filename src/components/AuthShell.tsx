@@ -11,12 +11,12 @@ export default function AuthShell({ children, story }: { children: React.ReactNo
       <div className="mx-auto grid min-h-screen max-w-[88rem] lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-10">
         <header className="relative px-5 pb-40 pt-5 sm:px-10 sm:pb-64 sm:pt-8 lg:pb-0">
           <Brand />
-          <h1 className="display relative mt-8 text-[clamp(4.5rem,21vw,9rem)] uppercase sm:mt-10 lg:text-[clamp(7rem,11.5vw,11rem)]">
-            Read the
+          <h1 className="display relative mt-8 text-[clamp(3.5rem,17vw,8rem)] sm:mt-10 lg:text-[clamp(6rem,9.5vw,9.5rem)]">
+            365-days Bible
             <br />
-            Bible in
+            Reading Plan,
             <br />
-            <span className="text-[var(--gold)]">one year</span>
+            <span className="text-[var(--gold)]">{new Date().getFullYear()}</span>
           </h1>
           <OpenBible
             complete={0.5}

@@ -9,7 +9,7 @@ export default function SiteFooter() {
             <span className="block text-base font-normal text-[#dce8ff]/80">Hyderabad</span>
           </p>
         </div>
-        <p className="text-[#dce8ff]/80">365-day Bible reading plan, {new Date().getFullYear()}</p>
+        <p className="text-[#dce8ff]/80">365-days Bible Reading Plan, {new Date().getFullYear()}</p>
       </div>
     </footer>
   );

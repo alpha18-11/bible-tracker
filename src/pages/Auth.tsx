@@ -5,6 +5,7 @@ import AuthShell from '@/components/AuthShell';
 import WelcomeStory from '@/components/WelcomeStory';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
@@ -18,6 +19,7 @@ const signUpSchema = z.object({
     .min(10, 'Phone number must be at least 10 digits')
     .max(20, 'Phone number is too long')
     .regex(/^[\d\s+\-()]+$/, 'Please enter a valid phone number'),
+  address: z.string().trim().max(300, 'Address must be 300 characters or fewer'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -41,6 +43,7 @@ export default function Auth() {
     fullName: '',
     email: '',
     phone: '',
+    address: '',
     password: '',
     confirmPassword: '',
   });
@@ -68,7 +71,8 @@ export default function Auth() {
         validated.email,
         validated.password,
         validated.fullName,
-        validated.phone
+        validated.phone,
+        validated.address
       );
 
       if (error) {
@@ -277,6 +281,18 @@ export default function Auth() {
                 <p className="text-sm text-muted-foreground">
                   So the church can reach you about the reading plan.
                 </p>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="signup-address">Address (optional)</Label>
+                <Textarea
+                  id="signup-address"
+                  autoComplete="street-address"
+                  rows={3}
+                  value={signUpData.address}
+                  onChange={(e) => setSignUpData({ ...signUpData, address: e.target.value })}
+                  className="resize-none bg-card text-base md:text-base"
+                />
               </div>
               
               <div className="space-y-2">

@@ -11,3 +11,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+// Keeps the tab title right in later years
+document.title = `365-days Bible Reading Plan, ${new Date().getFullYear()} | Bethesda Church`;

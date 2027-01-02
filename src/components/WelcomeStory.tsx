@@ -13,7 +13,7 @@ const LINES = [
 ];
 
 const STEPS = [
-  ["Create your account", "Your name, email and phone number are all we need."],
+  ["Create your account", "Add your name, email and phone number. Your address is optional."],
   ["Wait for approval", "A church admin checks that you're part of Bethesda."],
   ["Open today's reading", "Read it, tick it off, and watch the year fill with gold."],
 ];
