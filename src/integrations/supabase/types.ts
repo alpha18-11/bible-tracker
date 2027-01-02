@@ -105,6 +105,14 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: undefined
       }
+      admin_remove_admin: {
+        Args: { target_user_id: string }
+        Returns: undefined
+      }
+      admin_remove_reader: {
+        Args: { target_user_id: string }
+        Returns: undefined
+      }
       admin_progress_summary: {
         Args: Record<PropertyKey, never>
         Returns: {
