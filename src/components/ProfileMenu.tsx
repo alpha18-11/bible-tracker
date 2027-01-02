@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "@/hooks/use-toast";
 
@@ -16,13 +17,15 @@ const schema = z.object({
     .max(20, "That phone number is too long.")
     .regex(/^[\d\s+\-()]+$/, "Use only numbers, spaces and + - ( ).")
     .refine(v => v.replace(/\D/g, "").length >= 10, "Enter at least 10 digits."),
+  address: z.string().trim().max(300, "Use 300 characters or fewer."),
 });
 
-type Errors = { name?: string; phone?: string; save?: string };
+type Values = { name: string; phone: string; address: string };
+type Errors = Partial<Values> & { save?: string };
 
-function EditForm({ name, phone, onCancel, onSaved }: { name: string; phone: string; onCancel: () => void; onSaved: () => void }) {
+function EditForm({ initial, onCancel, onSaved }: { initial: Values; onCancel: () => void; onSaved: () => void }) {
   const { updateDetails } = useAuth();
-  const [values, setValues] = useState({ name, phone });
+  const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
@@ -31,12 +34,12 @@ function EditForm({ name, phone, onCancel, onSaved }: { name: string; phone: str
     const result = schema.safeParse(values);
     if (!result.success) {
       const { fieldErrors } = result.error.flatten();
-      setErrors({ name: fieldErrors.name?.[0], phone: fieldErrors.phone?.[0] });
+      setErrors({ name: fieldErrors.name?.[0], phone: fieldErrors.phone?.[0], address: fieldErrors.address?.[0] });
       return;
     }
     setErrors({});
     setSaving(true);
-    const { error } = await updateDetails(result.data.name!, result.data.phone!);
+    const { error } = await updateDetails(result.data.name!, result.data.phone!, result.data.address!);
     setSaving(false);
     if (error) {
       setErrors({ save: "Your changes weren't saved. Check your internet connection and try again." });
@@ -46,29 +49,36 @@ function EditForm({ name, phone, onCancel, onSaved }: { name: string; phone: str
     onSaved();
   };
 
-  const field = (key: "name" | "phone", label: string, type: string, autoComplete: string) => (
+  const field = (key: keyof Values, label: string, type: string, autoComplete: string) => {
+    const shared = {
+      id: `profile-${key}`,
+      autoComplete,
+      value: values[key],
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setValues(v => ({ ...v, [key]: e.target.value })),
+      "aria-invalid": !!errors[key],
+      "aria-describedby": errors[key] ? `profile-${key}-error` : undefined,
+    };
+    return (
     <div>
       <Label htmlFor={`profile-${key}`} className="text-sm">{label}</Label>
-      <Input
-        id={`profile-${key}`}
-        type={type}
-        autoComplete={autoComplete}
-        value={values[key]}
-        onChange={e => setValues(v => ({ ...v, [key]: e.target.value }))}
-        aria-invalid={!!errors[key]}
-        aria-describedby={errors[key] ? `profile-${key}-error` : undefined}
-        className="mt-1 h-11 text-base md:text-base"
-      />
+      {type === "multiline" ? (
+        <Textarea {...shared} rows={3} className="mt-1 resize-none text-base md:text-base" />
+      ) : (
+        <Input {...shared} type={type} className="mt-1 h-11 text-base md:text-base" />
+      )}
       {errors[key] && (
         <p id={`profile-${key}-error`} role="alert" className="mt-1 text-sm font-medium text-destructive">{errors[key]}</p>
       )}
     </div>
-  );
+    );
+  };
 
   return (
     <form onSubmit={save} noValidate className="space-y-3">
       {field("name", "Name", "text", "name")}
       {field("phone", "Phone number", "tel", "tel")}
+      {field("address", "Address (optional)", "multiline", "street-address")}
       {errors.save && <p role="alert" className="text-sm font-medium text-destructive">{errors.save}</p>}
       <div className="grid grid-cols-2 gap-2 pt-1">
         <Button type="button" variant="outline" className="h-11 text-base" disabled={saving} onClick={onCancel}>Cancel</Button>
@@ -91,6 +101,7 @@ export default function ProfileMenu() {
     ["Name", profile?.full_name?.trim() || "Not added"],
     ["Phone number", phone || "Not added"],
     ["Email", profile?.email ?? user?.email ?? "Not added"],
+    ["Address", profile?.address?.trim() || "Not added"],
   ];
 
   return (
@@ -107,16 +118,16 @@ export default function ProfileMenu() {
       >
         <CircleUserRound aria-hidden className="h-7 w-7" strokeWidth={1.75} />
       </PopoverTrigger>
-      <PopoverContent align="end" aria-label="Profile" className="w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl p-4">
+      <PopoverContent align="end" aria-label="Profile" className="max-h-[var(--radix-popover-content-available-height)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-4">
         {editing && profile ? (
-          <EditForm name={profile.full_name ?? ""} phone={phone} onCancel={() => setEditing(false)} onSaved={() => setOpen(false)} />
+          <EditForm initial={{ name: profile.full_name ?? "", phone, address: profile.address ?? "" }} onCancel={() => setEditing(false)} onSaved={() => setOpen(false)} />
         ) : (
           <>
             <dl className="space-y-3">
               {details.map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm leading-tight text-muted-foreground">{label}</dt>
-                  <dd className="text-base font-semibold leading-snug [overflow-wrap:anywhere]">{value}</dd>
+                  <dd className="text-base font-semibold leading-snug whitespace-pre-line [overflow-wrap:anywhere]">{value}</dd>
                 </div>
               ))}
             </dl>

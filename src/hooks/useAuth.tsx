@@ -8,6 +8,7 @@ interface Profile {
   full_name: string;
   email: string;
   phone: string | null;
+  address: string | null;
   approval_status: 'pending' | 'approved' | 'rejected';
   created_at: string;
   updated_at: string;
@@ -29,7 +30,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateDetails: (fullName: string, phone: string) => Promise<{ error: Error | null }>;
+  updateDetails: (fullName: string, phone: string, address: string) => Promise<{ error: Error | null }>;
   updatePhoneNumber: (phone: string) => Promise<{ error: Error | null }>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
@@ -151,12 +152,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsAdmin(false);
   };
 
-  const updateDetails = async (fullName: string, phone: string) => {
+  const updateDetails = async (fullName: string, phone: string, address: string) => {
     if (!user) return { error: new Error('No user logged in') };
 
     const { data, error } = await supabase
       .from('profiles')
-      .update({ full_name: fullName, phone, updated_at: new Date().toISOString() })
+      .update({ full_name: fullName, phone, address: address || null, updated_at: new Date().toISOString() })
       .eq('user_id', user.id)
       .select('user_id');
 
