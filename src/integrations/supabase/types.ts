@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
+          address: string | null
           approval_status: string
           created_at: string | null
           email: string
@@ -27,6 +28,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          address?: string | null
           approval_status?: string
           created_at?: string | null
           email: string
@@ -38,6 +40,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          address?: string | null
           approval_status?: string
           created_at?: string | null
           email?: string
