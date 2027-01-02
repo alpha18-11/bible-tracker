@@ -97,6 +97,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_admins: {
+        Args: Record<PropertyKey, never>
+        Returns: { user_id: string }[]
+      }
+      admin_make_admin: {
+        Args: { target_user_id: string }
+        Returns: undefined
+      }
       admin_progress_summary: {
         Args: Record<PropertyKey, never>
         Returns: {

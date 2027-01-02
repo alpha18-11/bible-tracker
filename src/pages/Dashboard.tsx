@@ -286,9 +286,9 @@ export default function Dashboard() {
           complete={completedCount / 365}
           className="pointer-events-none absolute right-0 top-0 w-[6rem] sm:right-8 sm:w-40 lg:top-1 lg:w-60"
         />
-        <h1 className="display relative whitespace-nowrap pb-1 pt-3 text-[clamp(1.6rem,7.8vw,2.3rem)] uppercase sm:pb-5 sm:pt-10 sm:text-6xl lg:pb-6 lg:pt-10 lg:text-[5rem]">
-          Read the Bible
-          <br className="sm:hidden" /> in <span className="text-[var(--gold)]">one year</span>
+        <h1 className="display relative whitespace-nowrap pb-1 pt-3 text-[clamp(1.75rem,8.6vw,2.5rem)] sm:pb-5 sm:pt-10 sm:text-6xl lg:pb-6 lg:pt-10 lg:text-[4.75rem]">
+          365-days Bible
+          <br className="sm:hidden" /> Reading Plan, <span className="text-[var(--gold)]">{year}</span>
         </h1>
 
         <div className="relative flex flex-1 flex-col gap-2 sm:gap-4 lg:grid lg:max-h-[30rem] lg:grid-cols-2 lg:grid-rows-[1fr_auto] lg:gap-5">
